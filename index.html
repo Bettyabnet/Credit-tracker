@@ -1,893 +1,152 @@
 <!DOCTYPE html>
-<html lang="am">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>የጨርቅ ሱቅ — ክሬዲት መከታተያ</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5a3929">
+<title>Textile Inventory Manager</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;}
-:root{
-  --sky:#5B9EC9;--sky-light:#EAF4FB;--sky-dark:#2C6E9E;
-  --peach:#FDDCB5;--peach-light:#FFF4E8;--peach-dark:#E8B87A;
-  --gold:#D4900A;--gold-light:#F5D78E;--gold-dark:#A86C00;
-  --green:#2E8B57;--green-light:#E8F5EE;
-  --red:#C0392B;--red-light:#FDECEA;
-  --orange:#E07820;
-  --white:#FFFDF8;--bg:#D6EAF5;
-  --text:#1A1A2E;--text2:#555;--border:#C8D8E8;
-  --shadow:0 4px 18px rgba(44,110,158,.13);
-  --radius:14px;
-}
-body{font-family:'Times New Roman',Times,serif;background:var(--bg);min-height:100vh;color:var(--text);overflow-x:hidden;}
-
-/* ── HEADER ── */
-.app-header{
-  background:linear-gradient(135deg,var(--sky-dark) 0%,#1A4A72 100%);
-  color:#fff;padding:14px 16px 12px;
-  display:flex;align-items:center;justify-content:space-between;
-  box-shadow:0 3px 14px rgba(0,0,0,.25);position:sticky;top:0;z-index:200;
-}
-.app-header h1{font-size:1.05rem;font-weight:bold;letter-spacing:.3px;}
-.app-header p{font-size:.72rem;opacity:.8;margin-top:2px;}
-.header-right{display:flex;gap:8px;}
-.icon-btn{background:rgba(255,255,255,.15);border:none;color:#fff;
-  border-radius:9px;padding:8px 11px;cursor:pointer;font-size:.85rem;
-  font-family:inherit;transition:.2s;font-weight:bold;}
-.icon-btn:hover{background:rgba(255,255,255,.28);}
-
-/* ── VIEWS ── */
-.view{display:none;padding:14px 12px 80px;}
-.view.active{display:block;}
-
-/* ── CARDS ── */
-.card{background:var(--peach);border-radius:var(--radius);padding:16px;
-  margin-bottom:14px;box-shadow:var(--shadow);border:1px solid rgba(200,160,90,.25);}
-.card-title{font-size:.95rem;font-weight:bold;color:var(--sky-dark);
-  margin-bottom:14px;padding-bottom:9px;border-bottom:2.5px solid var(--gold);
-  display:flex;align-items:center;gap:7px;}
-
-/* ── DASHBOARD SUMMARY ── */
-.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
-.dash-box{background:#fff;border-radius:12px;padding:14px 10px;text-align:center;
-  box-shadow:var(--shadow);border:1px solid var(--border);}
-.dash-box .d-lbl{font-size:.68rem;font-weight:bold;color:var(--text2);
-  text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px;}
-.dash-box .d-val{font-size:1.12rem;font-weight:bold;color:var(--sky-dark);}
-.dash-box.total-credit .d-val{color:var(--red);}
-.dash-box.total-paid .d-val{color:var(--green);}
-.dash-box.remaining .d-val{color:var(--gold-dark);}
-.dash-box.customers .d-val{color:var(--sky-dark);}
-
-/* ── CUSTOMER CARDS ── */
-.customer-card{
-  background:#fff;border-radius:14px;padding:15px 15px 13px;
-  margin-bottom:12px;box-shadow:var(--shadow);
-  border-left:5px solid var(--gold);cursor:pointer;
-  transition:transform .15s,box-shadow .15s;position:relative;
-}
-.customer-card:hover{transform:translateY(-2px);box-shadow:0 7px 24px rgba(44,110,158,.18);}
-.customer-card.paid{border-left-color:var(--green);}
-.customer-card.partial{border-left-color:var(--orange);}
-.customer-card.high{border-left-color:var(--red);}
-.cc-header{display:flex;justify-content:space-between;align-items:flex-start;}
-.cc-name{font-size:1rem;font-weight:bold;color:var(--sky-dark);}
-.cc-phone{font-size:.75rem;color:var(--text2);margin-top:2px;}
-.cc-badge{
-  font-size:.68rem;font-weight:bold;padding:3px 9px;border-radius:20px;white-space:nowrap;
-}
-.badge-paid{background:var(--green-light);color:var(--green);}
-.badge-partial{background:#FFF3E0;color:var(--orange);}
-.badge-owed{background:var(--red-light);color:var(--red);}
-.cc-amounts{display:flex;justify-content:space-between;margin-top:10px;
-  padding-top:9px;border-top:1px dashed var(--border);}
-.cc-amt{text-align:center;flex:1;}
-.cc-amt .a-lbl{font-size:.65rem;color:var(--text2);font-weight:bold;
-  text-transform:uppercase;display:block;margin-bottom:3px;}
-.cc-amt .a-val{font-size:.85rem;font-weight:bold;}
-.a-red{color:var(--red);}
-.a-green{color:var(--green);}
-.a-gold{color:var(--gold-dark);}
-.cc-last{font-size:.72rem;color:var(--text2);margin-top:8px;}
-
-/* ── CUSTOMER DETAIL ── */
-.detail-header{
-  background:linear-gradient(135deg,var(--sky-dark),#1A4A72);
-  color:#fff;padding:16px;border-radius:var(--radius);
-  margin-bottom:14px;box-shadow:var(--shadow);
-}
-.dh-name{font-size:1.2rem;font-weight:bold;margin-bottom:4px;}
-.dh-phone{font-size:.8rem;opacity:.8;}
-.dh-summary{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:13px;}
-.dh-box{background:rgba(255,255,255,.15);border-radius:10px;padding:10px 8px;text-align:center;}
-.dh-box .dl{font-size:.63rem;opacity:.8;display:block;margin-bottom:3px;font-weight:bold;text-transform:uppercase;}
-.dh-box .dv{font-size:1rem;font-weight:bold;}
-.dh-remaining{background:rgba(255,220,100,.25);}
-
-/* Transaction list */
-.txn-item{
-  background:#fff;border-radius:11px;padding:13px 14px;
-  margin-bottom:10px;border-left:4px solid var(--gold);
-  box-shadow:0 2px 10px rgba(0,0,0,.07);position:relative;
-}
-.txn-item.purchase{border-left-color:var(--red);}
-.txn-item.payment{border-left-color:var(--green);}
-.txn-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;}
-.txn-label{font-size:.88rem;font-weight:bold;color:var(--sky-dark);}
-.txn-date{font-size:.7rem;color:var(--text2);}
-.txn-detail{font-size:.78rem;color:var(--text2);line-height:1.55;}
-.txn-amount{font-size:.95rem;font-weight:bold;margin-top:7px;}
-.txn-del{position:absolute;top:10px;right:10px;background:none;border:none;
-  color:#CCC;cursor:pointer;font-size:.95rem;padding:2px 6px;transition:.2s;}
-.txn-del:hover{color:var(--red);}
-
-.detail-actions{display:flex;gap:10px;margin-bottom:14px;}
-.detail-actions .btn{flex:1;}
-
-/* ── FORMS & MODALS ── */
-.modal-overlay{
-  position:fixed;inset:0;background:rgba(0,0,0,.45);
-  z-index:500;display:flex;align-items:flex-end;
-  opacity:0;pointer-events:none;transition:opacity .25s;
-}
-.modal-overlay.open{opacity:1;pointer-events:all;}
-.modal-box{
-  background:var(--peach-light);border-radius:22px 22px 0 0;
-  padding:20px 16px 36px;width:100%;max-height:90vh;overflow-y:auto;
-  transform:translateY(100%);transition:transform .3s ease;
-  box-shadow:0 -8px 30px rgba(0,0,0,.2);
-}
-.modal-overlay.open .modal-box{transform:translateY(0);}
-.modal-title{font-size:1rem;font-weight:bold;color:var(--sky-dark);
-  margin-bottom:16px;padding-bottom:9px;border-bottom:2px solid var(--gold);
-  display:flex;align-items:center;gap:7px;}
-.modal-close{margin-left:auto;background:none;border:none;
-  font-size:1.2rem;color:var(--text2);cursor:pointer;padding:0 4px;}
-
-.form-row{margin-bottom:13px;}
-.form-row label{display:block;font-size:.8rem;font-weight:bold;
-  color:var(--sky-dark);margin-bottom:5px;}
-.form-row input,.form-row select,.form-row textarea{
-  width:100%;padding:10px 13px;border:2px solid var(--border);
-  border-radius:10px;font-family:'Times New Roman',serif;
-  font-size:.9rem;background:#fff;color:var(--text);outline:none;transition:.2s;
-}
-.form-row input:focus,.form-row select:focus{border-color:var(--sky);background:#fff;}
-.form-row input[readonly]{background:var(--sky-light);color:var(--green);
-  font-weight:bold;cursor:default;border-color:var(--sky);}
-
-/* Roll toggle */
-.roll-toggle{display:flex;gap:8px;margin-top:4px;}
-.roll-opt{flex:1;}
-.roll-opt input{display:none;}
-.roll-opt label{
-  display:block;text-align:center;padding:10px 6px;border:2px solid var(--border);
-  border-radius:10px;font-size:.82rem;font-weight:bold;cursor:pointer;
-  background:#fff;color:var(--text2);transition:.2s;margin:0;
-}
-.roll-opt input:checked + label{background:var(--sky-dark);border-color:var(--sky-dark);color:#fff;}
-
-/* Calc preview */
-.calc-box{
-  background:linear-gradient(135deg,#EAF7FF,#F0FBF0);
-  border:2px solid var(--sky);border-radius:12px;
-  padding:13px 14px;margin-bottom:14px;display:none;
-}
-.calc-box.show{display:block;}
-.calc-row{display:flex;justify-content:space-between;
-  font-size:.82rem;padding:4px 0;border-bottom:1px dotted #C0D8E8;}
-.calc-row:last-child{border:none;font-size:.92rem;padding-top:7px;}
-.calc-row span:first-child{color:var(--text2);}
-.calc-row span:last-child{font-weight:bold;color:var(--sky-dark);}
-.calc-row.cr-total span:last-child{color:var(--red);font-size:1rem;}
-
-/* Prices editor */
-.price-row{display:flex;align-items:center;gap:8px;margin-bottom:9px;}
-.price-row label{flex:1;font-size:.82rem;font-weight:bold;color:var(--sky-dark);}
-.price-row input{width:100px;padding:8px 10px;border:2px solid var(--border);
-  border-radius:9px;font-family:inherit;font-size:.88rem;text-align:right;
-  background:#fff;outline:none;}
-.price-row input:focus{border-color:var(--sky);}
-.price-unit{font-size:.75rem;color:var(--text2);white-space:nowrap;}
-
-/* Buttons */
-.btn{display:block;padding:13px;border:none;border-radius:11px;
-  font-family:'Times New Roman',serif;font-size:.92rem;font-weight:bold;
-  cursor:pointer;text-align:center;transition:.18s;width:100%;}
-.btn-gold{background:linear-gradient(135deg,#E8A020,var(--gold-dark));color:#fff;
-  box-shadow:0 4px 14px rgba(168,108,0,.3);}
-.btn-gold:hover{box-shadow:0 6px 18px rgba(168,108,0,.4);transform:translateY(-1px);}
-.btn-sky{background:linear-gradient(135deg,var(--sky),var(--sky-dark));color:#fff;}
-.btn-green{background:linear-gradient(135deg,#3AA870,var(--green));color:#fff;}
-.btn-red{background:var(--red);color:#fff;padding:8px 14px;font-size:.78rem;
-  border-radius:8px;width:auto;display:inline-block;}
-.btn-outline{background:transparent;border:2px solid var(--sky-dark);
-  color:var(--sky-dark);padding:10px;}
-
-/* FAB */
-.fab{position:fixed;bottom:22px;right:18px;width:56px;height:56px;
-  border-radius:50%;background:linear-gradient(135deg,#E8A020,var(--gold-dark));
-  color:#fff;font-size:1.6rem;border:none;cursor:pointer;
-  box-shadow:0 6px 20px rgba(168,108,0,.4);z-index:100;
-  display:flex;align-items:center;justify-content:center;transition:.2s;}
-.fab:hover{transform:scale(1.08);}
-
-/* Back btn */
-.back-btn{background:none;border:none;color:var(--sky-dark);
-  font-family:inherit;font-size:.88rem;font-weight:bold;cursor:pointer;
-  padding:0;margin-bottom:14px;display:flex;align-items:center;gap:5px;}
-
-/* Tabs inside detail */
-.mini-tabs{display:flex;background:rgba(255,255,255,.5);
-  border-radius:12px;padding:4px;gap:4px;margin-bottom:14px;}
-.mini-tab{flex:1;padding:9px 6px;border:none;background:transparent;
-  font-family:inherit;font-size:.8rem;font-weight:bold;color:var(--text2);
-  border-radius:9px;cursor:pointer;transition:.2s;}
-.mini-tab.active{background:#fff;color:var(--sky-dark);box-shadow:0 2px 8px rgba(0,0,0,.1);}
-
-/* Empty */
-.empty{text-align:center;padding:28px;color:var(--text2);font-style:italic;font-size:.88rem;}
-
-/* Toast */
-#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);
-  background:#1A4A72;color:#fff;padding:11px 22px;border-radius:25px;
-  font-family:inherit;font-size:.85rem;font-weight:bold;
-  z-index:9999;box-shadow:0 4px 18px rgba(0,0,0,.25);
-  opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;}
-
-.section-lbl{font-size:.72rem;font-weight:bold;color:var(--text2);
-  text-transform:uppercase;letter-spacing:.5px;margin:4px 0 10px;padding-left:2px;}
-
-@media(max-width:360px){
-  .dh-summary{grid-template-columns:1fr 1fr;}
-  .dh-box:last-child{grid-column:1/-1;}
-}
+:root{--bg:#f7f1e9;--paper:#fffdf9;--ink:#30251f;--muted:#82756c;--brown:#5a3929;--brown2:#76513d;--orange:#d98b4b;--line:#eadfd3;--green:#38785c;--red:#b64e42;--shadow:0 8px 24px rgba(68,43,27,.08)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}.app{max-width:1100px;margin:auto;min-height:100vh;padding-bottom:90px}.top{background:linear-gradient(130deg,#4b3024,#76513d);color:#fff;padding:22px 18px 18px;border-radius:0 0 24px 24px}.topline{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:11px}.logo{width:42px;height:42px;border-radius:14px;background:#f2d8b9;color:#563725;display:grid;place-items:center;font-weight:900;font-size:20px}.brand h1{font-size:20px;margin:0}.brand small{display:block;color:#e8d6c7;margin-top:3px}.top button{border:1px solid #ffffff55;background:#ffffff18;color:#fff;border-radius:12px;padding:9px 12px}.welcome{margin:22px 0 0;font-size:14px;color:#eadbd0}.main{padding:18px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 14px}.section-head h2{font-size:19px;margin:0}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.stat{background:var(--paper);border:1px solid var(--line);border-radius:17px;padding:15px;box-shadow:var(--shadow)}.stat .label{font-size:12px;color:var(--muted)}.stat strong{display:block;font-size:clamp(17px,2.5vw,23px);margin-top:8px;overflow-wrap:anywhere}.stat .sub{font-size:11px;color:var(--muted);margin-top:5px}.card{background:var(--paper);border:1px solid var(--line);border-radius:17px;padding:16px;box-shadow:var(--shadow);margin-top:14px}.btn{border:0;border-radius:12px;padding:11px 14px;background:var(--brown);color:white;font-weight:650}.btn.secondary{background:#f0e5d9;color:var(--brown)}.btn.orange{background:var(--orange);color:#382519}.btn.danger{background:#f8e5e1;color:var(--red)}.btn.small{padding:7px 10px;font-size:12px}.btn.full{width:100%}.actions{display:flex;gap:8px;flex-wrap:wrap}.tabs{display:flex;gap:7px;overflow:auto;padding:14px 18px 2px;scrollbar-width:none}.tabs button{white-space:nowrap;border:1px solid var(--line);border-radius:999px;padding:9px 14px;background:#fffaf4;color:var(--brown);font-weight:650}.tabs button.active{background:var(--brown);color:white;border-color:var(--brown)}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.search{flex:1;min-width:150px;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff}.list{display:grid;gap:9px}.rowitem{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;background:#fffaf4;border:1px solid var(--line);border-radius:14px}.rowitem h3{font-size:14px;margin:0 0 4px}.rowitem p{font-size:12px;color:var(--muted);margin:0}.amount{font-weight:750;white-space:nowrap}.positive{color:var(--green)}.negative{color:var(--red)}.badge{font-size:11px;padding:5px 8px;border-radius:999px;background:#f0e5d9;color:var(--brown);display:inline-block}.empty{text-align:center;padding:30px 12px;color:var(--muted)}.empty b{display:block;color:var(--ink);margin-bottom:5px}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:6px}.field.fullrow{grid-column:1/-1}.field label{font-size:12px;color:var(--muted);font-weight:650}.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);background:#fff;border-radius:11px;padding:11px 12px;color:var(--ink);min-width:0}.field textarea{min-height:75px;resize:vertical}.modal{position:fixed;inset:0;background:#21170f88;display:none;align-items:flex-end;justify-content:center;z-index:10;padding:12px}.modal.show{display:flex}.sheet{width:min(620px,100%);max-height:92vh;overflow:auto;background:var(--bg);border-radius:22px 22px 16px 16px;padding:18px;box-shadow:0 20px 60px #0004}.sheethead{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}.sheethead h2{margin:0;font-size:18px}.close{border:0;background:#eee2d6;color:var(--brown);width:34px;height:34px;border-radius:50%;font-size:20px}.bottomnav{position:fixed;bottom:0;left:0;right:0;background:#fffdf9ee;backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:5;padding:8px max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}.bottomnav .inner{width:min(700px,100%);display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.navbtn{border:0;background:transparent;color:var(--muted);padding:7px 3px;border-radius:12px;font-size:11px}.navbtn span{display:block;font-size:19px;margin-bottom:3px}.navbtn.active{background:#f2e6d9;color:var(--brown);font-weight:750}.split{display:flex;justify-content:space-between;gap:10px;align-items:center}.detailline{padding:10px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;font-size:13px}.detailline:last-child{border-bottom:0}.notice{font-size:12px;color:var(--muted);line-height:1.5}.hide{display:none!important}
+@media(max-width:650px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.main{padding:14px}.top{padding:18px 16px 16px}.formgrid{grid-template-columns:1fr}.field.fullrow{grid-column:auto}.rowitem{align-items:flex-start}.rowitem .actions{justify-content:flex-end}.stat{padding:13px}.section-head{align-items:flex-start}}
 </style>
 </head>
 <body>
-
-<!-- ═══════════════════════════════════════════════════════ -->
-<!--  HEADER                                                -->
-<!-- ═══════════════════════════════════════════════════════ -->
-<div class="app-header" id="app-header">
-  <div>
-    <h1>🧵 ክሬዲት መከታተያ</h1>
-    <p id="header-sub">የጨርቅ ሱቅ • Credit Tracker</p>
-  </div>
-  <div class="header-right">
-    <button class="icon-btn" onclick="openPricesModal()" title="ዋጋ ቀይር">⚙️ ዋጋ</button>
-    <button class="icon-btn" id="back-header-btn" onclick="goBack()" style="display:none;">← ተመለስ</button>
-  </div>
+<div class="app">
+<header class="top">
+ <div class="topline"><div class="brand"><div class="logo">₵</div><div><h1>Textile Manager</h1><small>Inventory · Sales · Profit</small></div></div><button id="quickAdd">＋ Record sale</button></div>
+ <p class="welcome">Know your stock, sales, expenses and real business profit.</p>
+</header>
+<nav class="tabs" id="tabs">
+ <button class="active" data-page="dashboard">Overview</button><button data-page="inventory">Inventory</button><button data-page="sales">Sales</button><button data-page="expenses">Expenses</button><button data-page="reports">Reports</button><button data-page="backup">Backup</button>
+</nav>
+<main class="main" id="view"></main>
 </div>
-
-<!-- ═══════════════════════════════════════════════════════ -->
-<!--  VIEW: DASHBOARD                                       -->
-<!-- ═══════════════════════════════════════════════════════ -->
-<div id="view-dashboard" class="view active">
-
-  <div class="dash-grid">
-    <div class="dash-box total-credit">
-      <div class="d-lbl">ጠቅላላ ክሬዲት</div>
-      <div class="d-val" id="d-total-credit">0 ብር</div>
-    </div>
-    <div class="dash-box total-paid">
-      <div class="d-lbl">ጠቅላላ ክፍያ</div>
-      <div class="d-val" id="d-total-paid">0 ብር</div>
-    </div>
-    <div class="dash-box remaining">
-      <div class="d-lbl">ቀሪ ሂሳብ</div>
-      <div class="d-val" id="d-remaining">0 ብር</div>
-    </div>
-    <div class="dash-box customers">
-      <div class="d-lbl">ደምበኞች</div>
-      <div class="d-val" id="d-count">0</div>
-    </div>
-  </div>
-
-  <p class="section-lbl">👥 ደምበኞች</p>
-  <div id="customer-list">
-    <div class="empty">ምንም ደምበኛ የለም። ➕ ተጫን ደምበኛ ጨምር።</div>
-  </div>
-
-  <button class="fab" onclick="openAddCustomerModal()">＋</button>
-</div>
-
-<!-- ═══════════════════════════════════════════════════════ -->
-<!--  VIEW: CUSTOMER DETAIL                                 -->
-<!-- ═══════════════════════════════════════════════════════ -->
-<div id="view-detail" class="view">
-
-  <button class="back-btn" onclick="goBack()">← ወደ ዝርዝር ተመለስ</button>
-
-  <div class="detail-header" id="dh-block">
-    <div class="dh-name" id="dh-name">—</div>
-    <div class="dh-phone" id="dh-phone"></div>
-    <div class="dh-summary">
-      <div class="dh-box">
-        <span class="dl">ጠቅላላ ክሬዲት</span>
-        <span class="dv" id="dh-credit">0</span>
-      </div>
-      <div class="dh-box">
-        <span class="dl">ጠቅላላ ክፍያ</span>
-        <span class="dv" id="dh-paid">0</span>
-      </div>
-      <div class="dh-box dh-remaining">
-        <span class="dl">ቀሪ ሂሳብ</span>
-        <span class="dv" id="dh-remain">0</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="detail-actions">
-    <button class="btn btn-red" onclick="openPurchaseModal()">🧵 ሽያጭ ጨምር</button>
-    <button class="btn btn-green" onclick="openPaymentModal()">💳 ክፍያ ጨምር</button>
-  </div>
-
-  <div class="mini-tabs">
-    <button class="mini-tab active" onclick="switchDetailTab('all',this)">ሁሉም</button>
-    <button class="mini-tab" onclick="switchDetailTab('purchase',this)">ሽያጭ</button>
-    <button class="mini-tab" onclick="switchDetailTab('payment',this)">ክፍያ</button>
-  </div>
-
-  <div id="detail-txn-list"></div>
-</div>
-
-<!-- ═══════════════════════════════════════════════════════ -->
-<!--  MODAL: ADD CUSTOMER                                   -->
-<!-- ═══════════════════════════════════════════════════════ -->
-<div class="modal-overlay" id="modal-customer">
-  <div class="modal-box">
-    <div class="modal-title">
-      👤 አዲስ ደምበኛ ይጨምሩ
-      <button class="modal-close" onclick="closeModal('modal-customer')">✕</button>
-    </div>
-    <div class="form-row">
-      <label>ሙሉ ስም *</label>
-      <input type="text" id="c-name" placeholder="የደምበኛ ስም...">
-    </div>
-    <div class="form-row">
-      <label>ስልክ ቁጥር (አማራጭ)</label>
-      <input type="tel" id="c-phone" placeholder="09...">
-    </div>
-    <div class="form-row">
-      <label>ማስታወሻ (አማራጭ)</label>
-      <input type="text" id="c-note" placeholder="ተጨማሪ መረጃ...">
-    </div>
-    <button class="btn btn-gold" onclick="addCustomer()">✅ ደምበኛ ይጨምሩ</button>
-  </div>
-</div>
-
-<!-- ═══════════════════════════════════════════════════════ -->
-<!--  MODAL: ADD CREDIT PURCHASE                            -->
-<!-- ═══════════════════════════════════════════════════════ -->
-<div class="modal-overlay" id="modal-purchase">
-  <div class="modal-box">
-    <div class="modal-title">
-      🧵 አዲስ ሽያጭ (ክሬዲት)
-      <button class="modal-close" onclick="closeModal('modal-purchase')">✕</button>
-    </div>
-
-    <!-- Fabric -->
-    <div class="form-row">
-      <label>🧵 የጨርቅ ዓይነት *</label>
-      <select id="p-fabric" onchange="onPFabricChange()">
-        <option value="">— ጨርቅ ይምረጡ —</option>
-      </select>
-    </div>
-
-    <!-- Cost per meter (auto) -->
-    <div class="form-row">
-      <label>💲 ወጪ ዋጋ (ብር/ሜ) — ⚙️ ራሱ ይሞላል</label>
-      <input type="number" id="p-cost-pm" readonly placeholder="ጨርቁን ሲምረጡ ይሞላል">
-    </div>
-
-    <!-- Meters per roll -->
-    <div class="form-row">
-      <label>📏 ሜትር/ሮል</label>
-      <div class="roll-toggle">
-        <div class="roll-opt">
-          <input type="radio" name="p-mpr" id="p-m1" value="22.85" onchange="onMPRChange()">
-          <label for="p-m1">22.85 ሜ</label>
-        </div>
-        <div class="roll-opt">
-          <input type="radio" name="p-mpr" id="p-m2" value="manual" onchange="onMPRChange()">
-          <label for="p-m2">ሌላ ሜትር</label>
-        </div>
-      </div>
-      <input type="number" id="p-mpr-manual" placeholder="ሜትር/ሮል ያስገቡ" step="0.01" min="0.01"
-             style="margin-top:8px;display:none;" oninput="recalcP()">
-    </div>
-
-    <!-- Rolls -->
-    <div class="form-row">
-      <label>🔄 ሮሎች ብዛት *</label>
-      <input type="number" id="p-rolls" placeholder="ምን ያህል ሮሎች?" min="0.5" step="0.5" oninput="recalcP()">
-    </div>
-
-    <!-- Total meters (auto) -->
-    <div class="form-row">
-      <label>📐 ጠቅላላ ሜትር — ⚙️ ራሱ ይሞላል</label>
-      <input type="number" id="p-total-m" readonly placeholder="ሮሎች × ሜትር/ሮ">
-    </div>
-
-    <!-- Calc preview -->
-    <div class="calc-box" id="p-calc">
-      <div class="calc-row"><span>ሮሎች × ሜ/ሮ</span><span id="pc-meters">—</span></div>
-      <div class="calc-row"><span>ወጪ (ሜ × ዋጋ/ሜ)</span><span id="pc-cost">—</span></div>
-      <div class="calc-row"><span>ሽያጭ ዋጋ</span><span id="pc-sell">—</span></div>
-      <div class="calc-row cr-total"><span>💳 ክሬዲት መጠን</span><span id="pc-credit" style="color:var(--red)">—</span></div>
-    </div>
-
-    <!-- Selling price -->
-    <div class="form-row">
-      <label>💰 ሽያጭ ዋጋ (ብር) — ክሬዲት መጠን *</label>
-      <input type="number" id="p-sell" placeholder="ሽያጭ ዋጋ ያስገቡ" min="0" step="0.01" oninput="recalcP()">
-    </div>
-
-    <!-- Date -->
-    <div class="form-row">
-      <label>📅 ቀን</label>
-      <input type="date" id="p-date">
-    </div>
-
-    <!-- Note -->
-    <div class="form-row">
-      <label>📝 ማስታወሻ (አማራጭ)</label>
-      <input type="text" id="p-note" placeholder="ማስታወሻ...">
-    </div>
-
-    <button class="btn btn-red" onclick="addPurchase()">✅ ሽያጭ ጨምር (ክሬዲት)</button>
-  </div>
-</div>
-
-<!-- ═══════════════════════════════════════════════════════ -->
-<!--  MODAL: ADD PAYMENT                                    -->
-<!-- ═══════════════════════════════════════════════════════ -->
-<div class="modal-overlay" id="modal-payment">
-  <div class="modal-box">
-    <div class="modal-title">
-      💳 ክፍያ ያስገቡ
-      <button class="modal-close" onclick="closeModal('modal-payment')">✕</button>
-    </div>
-
-    <div class="form-row">
-      <label>💰 የክፍያ መጠን (ብር) *</label>
-      <input type="number" id="pay-amount" placeholder="ምን ያህል ብር?" min="0.01" step="0.01">
-    </div>
-
-    <div class="form-row">
-      <label>💳 የክፍያ ዓይነት *</label>
-      <select id="pay-method">
-        <option value="ጥሬ ገንዘብ">ጥሬ ገንዘብ (Cash)</option>
-        <option value="CBE">CBE Birr</option>
-        <option value="BOA">BOA (Bank of Abyssinia)</option>
-        <option value="Awash">Awash Bank</option>
-        <option value="ቴሌብር">ቴሌብር</option>
-        <option value="ሌላ">ሌላ / Other</option>
-      </select>
-    </div>
-
-    <div class="form-row" id="pay-ref-row" style="display:none;">
-      <label>🔖 የማጣቀሻ ቁጥር (አማራጭ)</label>
-      <input type="text" id="pay-ref" placeholder="Transaction / Reference #">
-    </div>
-
-    <div class="form-row">
-      <label>📅 ቀን</label>
-      <input type="date" id="pay-date">
-    </div>
-
-    <div class="form-row">
-      <label>📝 ማስታወሻ (አማራጭ)</label>
-      <input type="text" id="pay-note" placeholder="ማስታወሻ...">
-    </div>
-
-    <div id="pay-remaining-info" style="background:var(--red-light);border-radius:10px;padding:11px 13px;margin-bottom:13px;font-size:.85rem;color:var(--red);font-weight:bold;display:none;">
-      ⚠️ ቀሪ ሂሳብ: <span id="pay-remain-lbl">—</span>
-    </div>
-
-    <button class="btn btn-green" onclick="addPayment()">✅ ክፍያ ጨምር</button>
-  </div>
-</div>
-
-<!-- ═══════════════════════════════════════════════════════ -->
-<!--  MODAL: EDIT PRICES                                    -->
-<!-- ═══════════════════════════════════════════════════════ -->
-<div class="modal-overlay" id="modal-prices">
-  <div class="modal-box">
-    <div class="modal-title">
-      ⚙️ የጨርቅ ዋጋ ያስተካክሉ
-      <button class="modal-close" onclick="closeModal('modal-prices')">✕</button>
-    </div>
-    <p style="font-size:.78rem;color:var(--text2);margin-bottom:14px;line-height:1.5;">
-      ዋጋ ሲቀይሩ ለሁሉም አዲስ ሽያጭ ይሠራጫል። የቀደሙ መዝገቦች አይለወጡም።
-    </p>
-    <div id="prices-form"></div>
-    <button class="btn btn-gold" onclick="savePrices()">💾 ዋጋ አስቀምጥ</button>
-  </div>
-</div>
-
-<!-- Toast -->
-<div id="toast"></div>
-
-<!-- ═══════════════════════════════════════════════════════ -->
-<!--  JAVASCRIPT                                            -->
-<!-- ═══════════════════════════════════════════════════════ -->
+<nav class="bottomnav"><div class="inner">
+ <button class="navbtn active" data-page="dashboard"><span>⌂</span>Home</button>
+ <button class="navbtn" data-page="inventory"><span>▤</span>Stock</button>
+ <button class="navbtn" data-page="sales"><span>⇄</span>Sales</button>
+ <button class="navbtn" data-page="expenses"><span>−</span>Expenses</button>
+</div></nav>
+<div class="modal" id="modal"><div class="sheet"><div class="sheethead"><h2 id="modalTitle">Add</h2><button class="close" id="closeModal">×</button></div><div id="modalBody"></div></div></div>
+<input type="file" id="importFile" accept=".json,application/json" class="hide">
 <script>
-// ── DATA ──────────────────────────────────────────────────
-const DEFAULT_PRICES = {
-  'Lee Stretch':284,'KT':247,'DxT Lemut':240,'LW':255,
-  'LW Print':270,'DxT Print Free':250,'DxT Print Lee':262,
-  'Double Face':240,'Double Face Print':255,'Square':265,'FM Print':270
+(()=>{
+'use strict';
+const KEY='credit_monitor_v1';
+let state={customers:[],records:[],inventory:[],stockIns:[],itemSales:[],expenses:[]},page='dashboard',filter='',editing=null;
+const $=s=>document.querySelector(s);
+const money=n=>'ETB '+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>new Date().toISOString().slice(0,10);
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'{}');state={customers:Array.isArray(d.customers)?d.customers:[],records:Array.isArray(d.records)?d.records:[],inventory:Array.isArray(d.inventory)?d.inventory:[],stockIns:Array.isArray(d.stockIns)?d.stockIns:[],itemSales:Array.isArray(d.itemSales)?d.itemSales:[],expenses:Array.isArray(d.expenses)?d.expenses:[]}}catch(e){state={customers:[],records:[],inventory:[],stockIns:[],itemSales:[],expenses:[]}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function balance(id){return state.records.filter(r=>r.customerId===id).reduce((s,r)=>s+(r.type==='sale'?Number(r.amount): -Number(r.amount)),0)}
+function totals(){let sales=0,payments=0;state.records.forEach(r=>r.type==='sale'?sales+=Number(r.amount):payments+=Number(r.amount));return{sales,payments,due:sales-payments}}
+function customerName(id){return state.customers.find(c=>c.id===id)?.name||'Unknown customer'}
+function go(p){page=p;filter='';document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===p));render()}
+function render(){const v=$('#view');if(page==='dashboard')v.innerHTML=dashboard();if(page==='customers')v.innerHTML=customers();if(page==='records')v.innerHTML=records();if(page==='inventory')v.innerHTML=inventoryPage();if(page==='sales')v.innerHTML=salesPage();if(page==='expenses')v.innerHTML=expensesPage();if(page==='reports')v.innerHTML=reports();if(page==='backup')v.innerHTML=backup();bindView()}
+function dashboard(){const t=invStats(),recent=[...state.itemSales].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,5);return `<div class="section-head"><h2>Business overview</h2><button class="btn orange" data-action="new-sale">＋ Record sale</button></div>
+<div class="grid"><div class="stat"><div class="label">Sales revenue</div><strong>${money(t.revenue)}</strong><div class="sub">All textile sales</div></div><div class="stat"><div class="label">Gross profit</div><strong class="${t.profit>=0?'positive':'negative'}">${money(t.profit)}</strong><div class="sub">Before expenses</div></div><div class="stat"><div class="label">Business expenses</div><strong>${money(t.expenses)}</strong><div class="sub">Recorded operating costs</div></div><div class="stat"><div class="label">Net profit</div><strong class="${t.netProfit>=0?'positive':'negative'}">${money(t.netProfit)}</strong><div class="sub">Gross profit minus expenses</div></div></div>
+<div class="grid" style="margin-top:12px"><div class="stat"><div class="label">Textile types</div><strong>${state.inventory.length}</strong></div><div class="stat"><div class="label">Stock on hand</div><strong>${t.qty.toLocaleString('en-US',{maximumFractionDigits:2})} m</strong></div><div class="stat"><div class="label">Stock value</div><strong>${money(t.stockValue)}</strong></div><div class="stat"><div class="label">Sold meters</div><strong>${t.soldMeters.toLocaleString('en-US',{maximumFractionDigits:2})} m</strong></div></div>
+<div class="card"><div class="section-head"><h2>Quick actions</h2></div><div class="actions"><button class="btn" data-action="new-item">＋ Add textile</button><button class="btn secondary" data-action="new-stock">＋ Receive stock</button><button class="btn secondary" data-action="new-sale">＋ Record sale</button><button class="btn secondary" data-action="new-expense">＋ Add expense</button></div></div>
+<div class="card"><div class="section-head"><h2>Recent sales</h2><button class="btn secondary small" data-go="sales">See all</button></div>${recent.length?`<div class="list">${recent.map(saleRow).join('')}</div>`:empty('No sales yet','Record a textile sale to see revenue and profit here.')}</div>
+<div class="card"><div class="section-head"><h2>Low stock alert</h2><button class="btn secondary small" data-go="inventory">View stock</button></div>${state.inventory.filter(i=>Number(i.qty||0)<=Number(i.lowStock||0)).length?state.inventory.filter(i=>Number(i.qty||0)<=Number(i.lowStock||0)).map(i=>`<div class="rowitem"><div><h3>${esc(i.name)}</h3><p>Available quantity</p></div><b class="negative">${Number(i.qty||0).toFixed(2)} m</b></div>`).join(''):empty('Stock levels look good','Items at or below their alert level will appear here.')}</div>`}
+function empty(title,desc){return `<div class="empty"><b>${title}</b>${desc}</div>`}
+function recordRow(r){return `<div class="rowitem"><div style="min-width:0"><h3>${r.type==='sale'?'Credit purchase':'Payment'} · ${esc(customerName(r.customerId))}</h3><p>${esc(r.date||'')} · ${esc(r.type==='sale'?(r.fabric||'Purchase'):r.method||'Payment')}${r.type==='sale'&&r.rolls?' · '+esc(r.rolls)+' rolls':''}</p></div><div style="text-align:right"><div class="amount ${r.type==='sale'?'negative':'positive'}">${r.type==='sale'?'+':'−'}${money(r.amount)}</div><div class="actions" style="justify-content:flex-end;margin-top:7px"><button class="btn secondary small" data-edit-record="${r.id}">Edit</button><button class="btn danger small" data-delete-record="${r.id}">Delete</button></div></div></div>`}
+function customers(){let list=state.customers.filter(c=>(c.name+' '+c.phone).toLowerCase().includes(filter.toLowerCase()));return `<div class="section-head"><h2>Customers <span class="badge">${state.customers.length}</span></h2><button class="btn" data-action="new-customer">＋ Add customer</button></div><div class="toolbar"><input class="search" id="search" placeholder="Search name or phone…" value="${esc(filter)}"></div><div class="list" style="margin-top:12px">${list.length?list.map(c=>`<div class="rowitem"><div style="min-width:0"><h3>${esc(c.name)}</h3><p>${esc(c.phone||'No phone number')} · ${state.records.filter(r=>r.customerId===c.id).length} records</p><span class="badge">${balance(c.id)>0?'Outstanding':'Clear'}</span></div><div style="text-align:right"><div class="amount ${balance(c.id)>0?'negative':'positive'}">${money(balance(c.id))}</div><div class="actions" style="margin-top:7px"><button class="btn secondary small" data-detail-customer="${c.id}">View</button><button class="btn secondary small" data-edit-customer="${c.id}">Edit</button></div></div></div>`).join(''):empty('No customers found','Add a customer to start tracking credit.')}</div>`}
+function records(){let list=state.records.filter(r=>(customerName(r.customerId)+' '+r.fabric+' '+r.method+' '+r.notes).toLowerCase().includes(filter.toLowerCase())).sort((a,b)=>(b.date||'').localeCompare(a.date||''));return `<div class="section-head"><h2>Transactions</h2><div class="actions"><button class="btn secondary small" data-action="new-payment">＋ Payment</button><button class="btn small" data-action="new-sale">＋ Purchase</button></div></div><div class="toolbar"><input class="search" id="search" placeholder="Search customer or details…" value="${esc(filter)}"></div><div class="list" style="margin-top:12px">${list.length?list.map(recordRow).join(''):empty('No transactions yet','Purchases and payments will appear here.')}</div>`}
+
+function invStats(){const revenue=state.itemSales.reduce((a,x)=>a+Number(x.total||0),0),cost=state.itemSales.reduce((a,x)=>a+Number(x.costTotal||0),0),qty=state.inventory.reduce((a,x)=>a+Number(x.qty||0),0),stockValue=state.inventory.reduce((a,x)=>a+Number(x.qty||0)*Number(x.avgCost||0),0),expenses=state.expenses.reduce((a,x)=>a+Number(x.amount||0),0),soldMeters=state.itemSales.reduce((a,x)=>a+Number(x.meters||x.qty||0),0);return{revenue,cost,profit:revenue-cost,expenses,netProfit:revenue-cost-expenses,qty,stockValue,soldMeters}}
+function invName(id){return state.inventory.find(x=>x.id===id)?.name||'Deleted item'}
+function inventoryPage(){const t=invStats();return `<div class="section-head"><h2>Inventory & sales</h2><div class="actions"><button class="btn secondary small" data-action="new-item">＋ Add textile</button><button class="btn small" data-action="new-stock">＋ Stock in</button></div></div>
+<div class="grid"><div class="stat"><div class="label">Textile types</div><strong>${state.inventory.length}</strong></div><div class="stat"><div class="label">Total stock available</div><strong>${t.qty.toLocaleString('en-US',{maximumFractionDigits:2})} m</strong></div><div class="stat"><div class="label">Sales revenue</div><strong>${money(t.revenue)}</strong></div><div class="stat"><div class="label">Gross profit</div><strong class="${t.profit>=0?'positive':'negative'}">${money(t.profit)}</strong></div></div>
+<p class="notice">Fabric inventory is tracked in metres. When receiving or selling rolls, enter the roll count and each roll length (or a shared length); the app converts everything into metres. Gross profit = sales revenue minus the average cost of the metres sold.</p>
+<div class="card"><div class="split"><h3 style="margin:0">Current textile stock</h3><span class="badge">Stock value ${money(t.stockValue)}</span></div>
+${state.inventory.length?`<div class="list">${state.inventory.map(i=>`<div class="rowitem"><div style="min-width:0"><h3>${esc(i.name)}</h3><p>Average cost ${money(i.avgCost)} / ${esc(i.unit)} · Selling ${money(i.sellPrice)} / ${esc(i.unit)}</p><span class="badge">${Number(i.qty).toLocaleString('en-US',{maximumFractionDigits:2})} m available</span></div><div class="actions"><button class="btn secondary small" data-edit-item="${i.id}">Edit</button><button class="btn small" data-action-sell="${i.id}">Sell</button></div></div>`).join('')}</div>`:empty('No textile items yet','Add a textile, then record stock received.')}</div>
+<div class="card"><div class="section-head"><h3 style="margin:0">Recent item sales</h3><span class="badge">${state.itemSales.length} sales</span></div>${state.itemSales.length?`<div class="list">${[...state.itemSales].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,12).map(x=>`<div class="rowitem"><div><h3>${esc(invName(x.itemId))} · ${Number(x.qty)} ${esc(x.unit)}</h3><p>${esc(x.date)} · ${esc(x.buyer||'Walk-in customer')} · ${esc(x.method||'')}</p></div><div style="text-align:right"><div class="amount">${money(x.total)}</div><div class="positive" style="font-size:12px">Profit ${money(x.profit)}</div><button class="btn danger small" data-delete-itemsale="${x.id}">Delete</button></div></div>`).join('')}</div>`:empty('No item sales recorded','Use Sell to record a textile sale.')}</div>`}
+function itemForm(item={}){openModal(item.id?'Edit textile':'Add textile',`<form id="itemForm"><div class="formgrid"><div class="field fullrow"><label>Textile / fabric name *</label><input name="name" required value="${esc(item.name||'')}" placeholder="e.g. Single jersey"></div><div class="field"><label>Stock unit</label><input value="meter" disabled><input type="hidden" name="unit" value="meter"></div><div class="field"><label>Selling price per unit (ETB)</label><input name="sellPrice" type="number" min="0" step=".01" value="${esc(item.sellPrice||'')}"></div></div><p class="notice">Purchase cost and available quantity are calculated from stock-in records. Use Stock in to add quantity and purchase cost.</p><button class="btn full" type="submit">Save textile</button>${item.id?'<button class="btn danger full" style="margin-top:8px" type="button" id="deleteItem">Delete textile</button>':''}</form>`);$('#itemForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),obj={id:item.id||uid(),name:f.get('name').trim(),unit:'meter',sellPrice:Number(f.get('sellPrice')||0),qty:Number(item.qty||0),avgCost:Number(item.avgCost||0)};if(item.id)state.inventory=state.inventory.map(x=>x.id===item.id?obj:x);else state.inventory.push(obj);save();closeModal();render()};if(item.id)$('#deleteItem').onclick=()=>{if(Number(item.qty)>0)return alert('This textile still has stock. Sell or otherwise account for the remaining stock before deleting.');if(!confirm('Delete this textile? Past sales will remain in reports.'))return;state.inventory=state.inventory.filter(x=>x.id!==item.id);save();closeModal();render()}}
+function parseRollLengths(raw){return String(raw||'').trim().split(/[;,\s]+/).filter(Boolean).map(Number)}
+function rollMeters(rolls,perRoll,lengths){const vals=parseRollLengths(lengths);if(vals.length){if(vals.some(x=>!Number.isFinite(x)||x<=0))return NaN;return vals.reduce((a,b)=>a+b,0)}return Number(rolls||0)*Number(perRoll||0)}
+function stockForm(){if(!state.inventory.length){alert('Add a textile first.');itemForm();return}openModal('Receive textile stock',`<form id="stockForm"><div class="formgrid"><div class="field fullrow"><label>Textile *</label><select name="itemId" required><option value="">Choose textile</option>${state.inventory.map(i=>`<option value="${i.id}">${esc(i.name)}</option>`).join('')}</select></div><div class="field"><label>Number of rolls</label><input name="rolls" type="number" min="0" step="1" value="1"></div><div class="field"><label>Meters in each roll</label><input name="perRoll" type="number" min="0" step="0.01" placeholder="e.g. 22.85"></div><div class="field fullrow"><label>Different roll lengths (optional)</label><input name="lengths" placeholder="e.g. 22.85, 50.27, 45.7"><span class="notice">If roll lengths differ, enter each roll length separated by commas. This overrides the shared roll length.</span></div><div class="field fullrow"><label>Total meters received (calculated)</label><input name="totalMeters" readonly value="0.00"></div><div class="field"><label>Purchase cost per meter (ETB) *</label><input name="cost" type="number" min="0" step="0.01" required></div><div class="field"><label>Date *</label><input name="date" type="date" value="${today()}" required></div><div class="field"><label>Supplier</label><input name="supplier"></div><div class="field"><label>Notes</label><input name="notes"></div></div><p class="notice">Stock is stored in metres. Total purchase cost = total metres × purchase cost per metre.</p><button class="btn full" type="submit">Save received stock</button></form>`);const form=$('#stockForm');const update=()=>{form.elements.totalMeters.value=rollMeters(form.elements.rolls.value,form.elements.perRoll.value,form.elements.lengths.value);};['rolls','perRoll','lengths'].forEach(n=>form.elements[n].addEventListener('input',update));form.onsubmit=e=>{e.preventDefault();const f=new FormData(form),item=state.inventory.find(x=>x.id===f.get('itemId')),qty=rollMeters(f.get('rolls'),f.get('perRoll'),f.get('lengths')),cost=Number(f.get('cost'));if(!item||!Number.isFinite(qty)||qty<=0||cost<0)return alert('Enter a valid roll count, roll length and cost per metre.');const oldQty=Number(item.qty||0),newQty=oldQty+qty;item.avgCost=((oldQty*Number(item.avgCost||0))+(qty*cost))/newQty;item.qty=newQty;state.stockIns.push({id:uid(),itemId:item.id,qty,meters:qty,rolls:parseRollLengths(f.get('lengths')).length||Number(f.get('rolls')||0),cost,date:f.get('date'),supplier:f.get('supplier'),notes:f.get('notes')});save();closeModal();render()}}
+function chooseSaleItem(){if(!state.inventory.length){alert('Add a textile and receive stock before recording a sale.');go('inventory');return}openModal('Choose textile to sell',`<div class="list">${state.inventory.map(i=>`<button class="rowitem" type="button" data-choose-sale="${i.id}"><span><strong>${esc(i.name)}</strong><br><small>${Number(i.qty||0).toFixed(2)} m available</small></span><b>${money(i.sellPrice)} / m</b></button>`).join('')}</div>`);$('#modalBody').querySelectorAll('[data-choose-sale]').forEach(b=>b.onclick=()=>{const id=b.getAttribute('data-choose-sale');closeModal();sellForm(id)})}
+function sellForm(itemId){const item=state.inventory.find(x=>x.id===itemId);if(!item)return;openModal('Record textile sale',`<form id="sellForm"><div class="formgrid"><div class="field fullrow"><label>Textile</label><input value="${esc(item.name)}" disabled><input type="hidden" name="itemId" value="${item.id}"></div><div class="field"><label>Number of rolls</label><input name="rolls" type="number" min="0" step="1" value="1"></div><div class="field"><label>Meters in each roll</label><input name="perRoll" type="number" min="0" step="0.01" placeholder="e.g. 22.85"></div><div class="field fullrow"><label>Different roll lengths (optional)</label><input name="lengths" placeholder="e.g. 22.85, 50.27, 45.7"><span class="notice">For mixed lengths, enter every roll's length separated by commas. The app counts the rolls and adds the metres.</span></div><div class="field"><label>Total meters sold (calculated)</label><input name="totalMeters" readonly value="0.00"></div><div class="field"><label>Selling price per meter (ETB) *</label><input name="price" type="number" min="0" step="0.01" value="${Number(item.sellPrice||0)}" required></div><div class="field fullrow"><label>Total sale amount (calculated)</label><input name="total" readonly value="0.00"></div><div class="field"><label>Date</label><input name="date" type="date" value="${today()}" required></div><div class="field"><label>Buyer (optional)</label><input name="buyer" placeholder="Buyer name"></div><div class="field"><label>Payment status</label><select name="method"><option>Paid - Cash</option><option>Paid - Telebirr</option><option>Paid - Bank transfer</option><option>Unpaid / Credit</option><option>Other</option></select></div><div class="field"><label>Notes</label><input name="notes"></div></div><p class="notice">Available stock: ${Number(item.qty).toLocaleString('en-US',{maximumFractionDigits:2})} m · Average cost: ${money(item.avgCost)} per metre. Sale profit is calculated automatically.</p><button class="btn full" type="submit">Save sale</button></form>`);const form=$('#sellForm');const update=()=>{const meters=rollMeters(form.elements.rolls.value,form.elements.perRoll.value,form.elements.lengths.value);form.elements.totalMeters.value=Number.isFinite(meters)?meters.toFixed(2):'Check roll lengths';form.elements.total.value=Number.isFinite(meters)?(meters*Number(form.elements.price.value||0)).toFixed(2):''};['rolls','perRoll','lengths','price'].forEach(n=>form.elements[n].addEventListener('input',update));update();form.onsubmit=e=>{e.preventDefault();const f=new FormData(form),meters=rollMeters(f.get('rolls'),f.get('perRoll'),f.get('lengths')),price=Number(f.get('price'));if(!Number.isFinite(meters)||meters<=0||meters>Number(item.qty)+0.000001)return alert('Enter valid roll lengths. Total metres must be greater than zero and cannot exceed available stock.');if(price<0)return alert('Enter a valid selling price per metre.');const costTotal=meters*Number(item.avgCost||0),total=meters*price,rolls=parseRollLengths(f.get('lengths')).length||Number(f.get('rolls')||0);item.qty=Number(item.qty)-meters;state.itemSales.push({id:uid(),itemId:item.id,qty:meters,meters,rolls,unit:'meter',price,total,costTotal,profit:total-costTotal,date:f.get('date'),buyer:f.get('buyer'),method:f.get('method'),notes:f.get('notes')});item.sellPrice=price;save();closeModal();render()}}
+function saleRow(x){return `<div class="rowitem"><div style="min-width:0"><h3>${esc(invName(x.itemId))} · ${Number(x.rolls||0)} rolls / ${Number(x.meters||x.qty||0).toFixed(2)} m</h3><p>${esc(x.date||'')} · ${esc(x.buyer||'Walk-in buyer')} · ${esc(x.method||'')}</p><p>Price ${money(x.price)} / m · Cost ${money(x.costTotal)}</p></div><div style="text-align:right"><div class="amount">${money(x.total)}</div><div class="positive" style="font-size:12px">Profit ${money(x.profit)}</div><button class="btn danger small" data-delete-itemsale="${x.id}">Delete</button></div></div>`}
+function salesPage(){const t=invStats(),list=[...state.itemSales].sort((a,b)=>(b.date||'').localeCompare(a.date||''));return `<div class="section-head"><h2>Sales</h2><button class="btn" data-action="new-sale">＋ Record sale</button></div><div class="grid"><div class="stat"><div class="label">Revenue</div><strong>${money(t.revenue)}</strong></div><div class="stat"><div class="label">Meters sold</div><strong>${t.soldMeters.toFixed(2)} m</strong></div><div class="stat"><div class="label">Cost of sold fabric</div><strong>${money(t.cost)}</strong></div><div class="stat"><div class="label">Gross profit</div><strong class="${t.profit>=0?'positive':'negative'}">${money(t.profit)}</strong></div></div><div class="card"><div class="section-head"><h3 style="margin:0">Sales history</h3><span class="badge">${list.length} transactions</span></div>${list.length?`<div class="list">${list.map(saleRow).join('')}</div>`:empty('No sales recorded','Use Record sale to enter rolls, metres per roll and selling price per metre.')}</div>`}
+function expenseStats(){return state.expenses.reduce((s,x)=>s+Number(x.amount||0),0)}
+function expenseRow(x){return `<div class="rowitem"><div style="min-width:0"><h3>${esc(x.category)} · ${esc(x.description||'Expense')}</h3><p>${esc(x.date||'')} · ${esc(x.method||'')}</p></div><div style="text-align:right"><div class="amount negative">${money(x.amount)}</div><div class="actions" style="justify-content:flex-end;margin-top:7px"><button class="btn secondary small" data-edit-expense="${x.id}">Edit</button><button class="btn danger small" data-delete-expense="${x.id}">Delete</button></div></div></div>`}
+function expensesPage(){const list=[...state.expenses].sort((a,b)=>(b.date||'').localeCompare(a.date||''));return `<div class="section-head"><h2>Business expenses</h2><button class="btn" data-action="new-expense">＋ Add expense</button></div><div class="grid"><div class="stat"><div class="label">Total expenses</div><strong>${money(expenseStats())}</strong></div><div class="stat"><div class="label">Expense entries</div><strong>${state.expenses.length}</strong></div></div><div class="card"><h3 style="margin-top:0">Expense history</h3>${list.length?`<div class="list">${list.map(expenseRow).join('')}</div>`:empty('No expenses yet','Record rent, transport, salaries, electricity and other business costs.')}</div>`}
+function expenseForm(x={}){openModal(x.id?'Edit expense':'Add business expense',`<form id="expenseForm"><div class="formgrid"><div class="field"><label>Category *</label><select name="category">${['Rent','Transport','Salary','Electricity / Water','Repairs','Packaging','Tax / Fees','Other'].map(c=>`<option ${x.category===c?'selected':''}>${c}</option>`).join('')}</select></div><div class="field"><label>Amount (ETB) *</label><input name="amount" type="number" min="0.01" step="0.01" required value="${esc(x.amount||'')}"></div><div class="field"><label>Date *</label><input name="date" type="date" value="${esc(x.date||today())}" required></div><div class="field"><label>Payment method</label><select name="method">${['Cash','Telebirr','Bank transfer','Other'].map(m=>`<option ${x.method===m?'selected':''}>${m}</option>`).join('')}</select></div><div class="field fullrow"><label>Description / note</label><textarea name="description">${esc(x.description||'')}</textarea></div></div><button class="btn full" type="submit">Save expense</button></form>`);$('#expenseForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),obj={id:x.id||uid(),category:f.get('category'),amount:Number(f.get('amount')),date:f.get('date'),method:f.get('method'),description:f.get('description').trim()};if(obj.amount<=0)return alert('Enter an expense amount greater than zero.');if(x.id)state.expenses=state.expenses.map(a=>a.id===x.id?obj:a);else state.expenses.push(obj);save();closeModal();render()}}
+
+function reports(){const t=invStats();return `<div class="section-head"><h2>Business profit report</h2><button class="btn secondary small" data-export-csv>Export CSV</button></div><div class="grid"><div class="stat"><div class="label">Sales revenue</div><strong>${money(t.revenue)}</strong></div><div class="stat"><div class="label">Cost of goods sold</div><strong>${money(t.cost)}</strong></div><div class="stat"><div class="label">Gross profit</div><strong class="${t.profit>=0?'positive':'negative'}">${money(t.profit)}</strong></div><div class="stat"><div class="label">Expenses</div><strong>${money(t.expenses)}</strong></div></div><div class="card"><div class="detailline"><span>Sales revenue</span><b>${money(t.revenue)}</b></div><div class="detailline"><span>Less: cost of fabric sold</span><b>${money(t.cost)}</b></div><div class="detailline"><span>Gross profit</span><b>${money(t.profit)}</b></div><div class="detailline"><span>Less: operating expenses</span><b>${money(t.expenses)}</b></div><div class="detailline"><span><strong>Net profit</strong></span><strong class="${t.netProfit>=0?'positive':'negative'}">${money(t.netProfit)}</strong></div></div><div class="card"><h3 style="margin-top:0">Inventory valuation</h3><div class="detailline"><span>Textile types</span><b>${state.inventory.length}</b></div><div class="detailline"><span>Remaining fabric</span><b>${t.qty.toFixed(2)} m</b></div><div class="detailline"><span>Stock value at weighted average cost</span><b>${money(t.stockValue)}</b></div><div class="detailline"><span>Total metres sold</span><b>${t.soldMeters.toFixed(2)} m</b></div></div><p class="notice">Net profit here is a management estimate: sales revenue minus weighted-average cost of fabric sold minus the expenses entered. It excludes any expenses you have not recorded and does not automatically account for tax.</p>`}
+function backup(){return `<div class="section-head"><h2>Backup & restore</h2></div><div class="card"><h3 style="margin-top:0">Protect your records</h3><p class="notice">Your information is saved in this browser on this device. Export a backup regularly, especially before changing phones, clearing browser data or reinstalling the app.</p><div class="actions"><button class="btn" data-backup>Download backup</button><button class="btn secondary" data-import>Restore backup</button></div></div><div class="card"><h3 style="margin-top:0">Your data summary</h3><div class="detailline"><span>Legacy customer records kept in backup</span><b>${state.customers.length}</b></div><div class="detailline"><span>Inventory items</span><b>${state.inventory.length}</b></div><div class="detailline"><span>Textile sales</span><b>${state.itemSales.length}</b></div><div class="detailline"><span>Expenses</span><b>${state.expenses.length}</b></div><div class="detailline"><span>Last saved</span><b>${localStorage.getItem(KEY)?'Saved on this device':'No saved data yet'}</b></div></div><div class="card"><h3 style="margin-top:0">Important</h3><p class="notice">This application stores data in this browser on this device. Existing customer and credit records from the previous version are retained in the backup for safety, but this app is now focused on textile inventory, sales and expenses. Keep a separate backup copy.</p></div>`}
+function openModal(title,body){$('#modalTitle').textContent=title;$('#modalBody').innerHTML=body;$('#modal').classList.add('show')}
+function closeModal(){$('#modal').classList.remove('show');editing=null}
+function customerOptions(selected=''){return state.customers.map(c=>`<option value="${c.id}" ${c.id===selected?'selected':''}>${esc(c.name)}</option>`).join('')}
+function customerForm(c={}){openModal(c.id?'Edit customer':'Add customer',`<form id="customerForm"><div class="formgrid"><div class="field fullrow"><label>Customer name *</label><input name="name" required value="${esc(c.name||'')}" placeholder="Full name"></div><div class="field"><label>Phone number</label><input name="phone" value="${esc(c.phone||'')}" placeholder="Phone"></div><div class="field"><label>Customer reference (optional)</label><input name="ref" value="${esc(c.ref||'')}" placeholder="ID or reference"></div><div class="field fullrow"><label>Notes</label><textarea name="notes" placeholder="Additional information">${esc(c.notes||'')}</textarea></div></div><div class="actions" style="margin-top:15px"><button class="btn full" type="submit">Save customer</button></div></form>`);$('#customerForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),obj={id:c.id||uid(),name:f.get('name').trim(),phone:f.get('phone').trim(),ref:f.get('ref').trim(),notes:f.get('notes').trim()};if(c.id)state.customers=state.customers.map(x=>x.id===c.id?obj:x);else state.customers.push(obj);save();closeModal();render()}}
+function recordForm(r={},type='sale'){if(!state.customers.length){closeModal();customerForm();alert('Please add a customer first.');return}const isSale=type==='sale';openModal(r.id?'Edit transaction':isSale?'Record credit purchase':'Record payment',`<form id="recordForm"><div class="formgrid"><div class="field fullrow"><label>Customer *</label><select name="customerId" required><option value="">Choose customer</option>${customerOptions(r.customerId||'')}</select></div>${isSale?`<div class="field"><label>Fabric / item type *</label><input name="fabric" required value="${esc(r.fabric||'')}" placeholder="e.g. Cotton fabric"></div><div class="field"><label>Number of rolls</label><input name="rolls" type="number" min="0" step="0.01" value="${esc(r.rolls||'')}"></div><div class="field"><label>Selling price per roll (ETB)</label><input name="price" type="number" min="0" step="0.01" value="${esc(r.price||'')}"></div><div class="field"><label>Total amount (ETB) *</label><input name="amount" type="number" min="0.01" step="0.01" required value="${esc(r.amount||'')}"></div>`:`<div class="field fullrow"><label>Payment amount (ETB) *</label><input name="amount" type="number" min="0.01" step="0.01" required value="${esc(r.amount||'')}"></div>`}<div class="field"><label>Date *</label><input name="date" type="date" required value="${esc(r.date||today())}"></div><div class="field"><label>Method</label><select name="method"><option ${r.method==='Cash'?'selected':''}>Cash</option><option ${r.method==='Bank transfer'?'selected':''}>Bank transfer</option><option ${r.method==='Telebirr'?'selected':''}>Telebirr</option><option ${r.method==='Other'?'selected':''}>Other</option></select></div><div class="field fullrow"><label>Notes</label><textarea name="notes" placeholder="Optional notes">${esc(r.notes||'')}</textarea></div></div><p class="notice">${isSale?'This amount is added to the customer’s outstanding balance.':'This amount is deducted from the customer’s outstanding balance.'}</p><div class="actions"><button class="btn full" type="submit">Save ${isSale?'purchase':'payment'}</button>${r.id?`<button class="btn danger full" type="button" id="deleteRecord">Delete transaction</button>`:''}</div></form>`);const form=$('#recordForm');if(isSale){const rolls=form.elements.rolls,price=form.elements.price,amount=form.elements.amount;function calc(){if(rolls.value&&price.value)amount.value=(Number(rolls.value)*Number(price.value)).toFixed(2)}rolls.addEventListener('input',calc);price.addEventListener('input',calc)}form.onsubmit=e=>{e.preventDefault();const f=new FormData(form),obj={id:r.id||uid(),type,customerId:f.get('customerId'),fabric:isSale?f.get('fabric').trim():'',rolls:isSale?Number(f.get('rolls')||0):0,price:isSale?Number(f.get('price')||0):0,amount:Number(f.get('amount')),date:f.get('date'),method:f.get('method'),notes:f.get('notes').trim()};if(!obj.customerId||obj.amount<=0)return alert('Please enter a customer and a valid amount.');if(r.id)state.records=state.records.map(x=>x.id===r.id?obj:x);else state.records.push(obj);save();closeModal();render()};if(r.id)$('#deleteRecord').onclick=()=>{if(confirm('Delete this transaction? The customer balance will be recalculated.')){state.records=state.records.filter(x=>x.id!==r.id);save();closeModal();render()}}}
+function customerDetail(id){const c=state.customers.find(x=>x.id===id);if(!c)return;const rs=state.records.filter(r=>r.customerId===id).sort((a,b)=>(b.date||'').localeCompare(a.date||''));openModal(c.name,`<div class="card" style="margin-top:0"><div class="detailline"><span>Phone</span><b>${esc(c.phone||'—')}</b></div><div class="detailline"><span>Reference</span><b>${esc(c.ref||'—')}</b></div><div class="detailline"><span>Outstanding</span><b class="${balance(id)>0?'negative':'positive'}">${money(balance(id))}</b></div><div class="detailline"><span>Notes</span><span>${esc(c.notes||'—')}</span></div></div><div class="split" style="margin:14px 0"><b>Transaction history</b><button class="btn small" id="detailSale">＋ Purchase</button></div><div class="list">${rs.map(recordRow).join('')||empty('No records','No purchases or payments for this customer yet.')}</div><div class="actions" style="margin-top:14px"><button class="btn secondary full" id="detailEdit">Edit customer</button></div>`);$('#detailSale').onclick=()=>{closeModal();recordForm({},'sale')};$('#detailEdit').onclick=()=>{closeModal();customerForm(c)};$('#modalBody').querySelectorAll('[data-edit-record]').forEach(b=>b.onclick=e=>{e.preventDefault();const r=state.records.find(x=>x.id===b.getAttribute('data-edit-record'));if(r){closeModal();recordForm(r,r.type)}});$('#modalBody').querySelectorAll('[data-delete-record]').forEach(b=>b.onclick=e=>{e.preventDefault();deleteTransaction(b.getAttribute('data-delete-record'))})}
+function bindView(){
+ // Bind customer and transaction actions directly after every screen render.
+ document.querySelectorAll('[data-detail-customer]').forEach(btn=>btn.onclick=e=>{e.preventDefault();e.stopPropagation();customerDetail(btn.getAttribute('data-detail-customer'))});
+ document.querySelectorAll('[data-edit-customer]').forEach(btn=>btn.onclick=e=>{e.preventDefault();e.stopPropagation();const c=state.customers.find(x=>x.id===btn.getAttribute('data-edit-customer'));if(c)customerForm(c)});
+ document.querySelectorAll('[data-edit-record]').forEach(btn=>btn.onclick=e=>{e.preventDefault();e.stopPropagation();const r=state.records.find(x=>x.id===btn.getAttribute('data-edit-record'));if(r)recordForm(r,r.type)});
+ document.querySelectorAll('[data-delete-record]').forEach(btn=>btn.onclick=e=>{e.preventDefault();e.stopPropagation();deleteTransaction(btn.getAttribute('data-delete-record'))});
+ const s=$('#search');if(s)s.oninput=()=>{filter=s.value;const pos=s.selectionStart;render();const ns=$('#search');ns.focus();ns.setSelectionRange(pos,pos)}
+}
+function deleteTransaction(id){const r=state.records.find(x=>x.id===id);if(!r)return;if(!confirm(`Delete this ${r.type==='sale'?'credit purchase':'payment'} for ${customerName(r.customerId)} (${money(r.amount)})? The customer balance will be recalculated.`))return;state.records=state.records.filter(x=>x.id!==id);save();render();if($('#modal').classList.contains('show'))closeModal()}
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.page)go(b.dataset.page);if(b.dataset.go)go(b.dataset.go);if(b.dataset.action==='new-customer')customerForm();if(b.dataset.action==='new-sale')chooseSaleItem();if(b.dataset.action==='new-payment')recordForm({},'payment');if(b.dataset.action==='new-item')itemForm();if(b.dataset.action==='new-stock')stockForm();if(b.dataset.action==='new-expense')expenseForm();if(b.dataset.editExpense){const ex=state.expenses.find(x=>x.id===b.dataset.editExpense);if(ex)expenseForm(ex)}if(b.dataset.deleteExpense){if(confirm('Delete this expense? Net profit will be recalculated.')){state.expenses=state.expenses.filter(x=>x.id!==b.dataset.deleteExpense);save();render()}}if(b.dataset.actionSell)sellForm(b.dataset.actionSell);if(b.dataset.editItem){const it=state.inventory.find(x=>x.id===b.dataset.editItem);if(it)itemForm(it)}if(b.dataset.deleteItemsale){const sale=state.itemSales.find(x=>x.id===b.dataset.deleteItemsale);if(sale&&confirm('Delete this sale and return the sold quantity to stock?')){const it=state.inventory.find(x=>x.id===sale.itemId);if(it){const old=Number(it.qty||0),q=Number(sale.qty||0),newq=old+q,oldCost=Number(it.avgCost||0),saleUnitCost=Number(sale.costTotal||0)/Math.max(q,.000001);it.avgCost=((old*oldCost)+(q*saleUnitCost))/newq;it.qty=newq}state.itemSales=state.itemSales.filter(x=>x.id!==sale.id);save();render()}}if(b.dataset.edit-customer){const c=state.customers.find(x=>x.id===b.dataset.editCustomer);customerForm(c)}if(b.dataset.detailCustomer)customerDetail(b.dataset.detailCustomer);if(b.dataset.editRecord){const r=state.records.find(x=>x.id===b.dataset.editRecord);recordForm(r,r.type)}if(b.id==='quickAdd')chooseSaleItem();if(b.id==='closeModal')closeModal();if(b.dataset.backup)downloadBackup();if(b.dataset.import)$('#importFile').click();if(b.dataset.exportCsv)downloadCSV()});
+$('#closeModal').onclick=closeModal;$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+$('#importFile').onchange=async e=>{
+ const f=e.target.files && e.target.files[0];if(!f)return;
+ try{
+  let raw;
+  if(typeof f.text==='function') raw=await f.text();
+  else raw=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsText(f)});
+  const d=JSON.parse(raw);
+  if(!d || !Array.isArray(d.customers) || !Array.isArray(d.records)) throw Error('Invalid backup structure');
+  const validCustomers=d.customers.every(c=>c && typeof c.id==='string' && typeof c.name==='string');
+  const validRecords=d.records.every(r=>r && typeof r.id==='string' && (r.type==='sale'||r.type==='payment') && typeof r.customerId==='string' && Number.isFinite(Number(r.amount)));
+  if(!validCustomers || !validRecords) throw Error('Invalid backup records');
+  if(!confirm('Restore '+d.customers.length+' customers and '+d.records.length+' transactions? This replaces the records currently saved in this browser. Cancel if you have not backed up the current data.')) return;
+  state={customers:d.customers,records:d.records,inventory:Array.isArray(d.inventory)?d.inventory:[],stockIns:Array.isArray(d.stockIns)?d.stockIns:[],itemSales:Array.isArray(d.itemSales)?d.itemSales:[],expenses:Array.isArray(d.expenses)?d.expenses:[]};save();go('dashboard');
+  alert('Backup restored successfully. Your customer and transaction lists have been updated.');
+ }catch(err){alert('Restore failed: this file is not a valid Credit Monitor JSON backup, or it could not be read. Your current records have not been replaced.')}
+ finally{e.target.value=''}
 };
-
-let prices  = JSON.parse(localStorage.getItem('fabricPrices2') || 'null') || {...DEFAULT_PRICES};
-let customers = JSON.parse(localStorage.getItem('creditCustomers') || '[]');
-let currentCustomerId = null;
-let detailTab = 'all';
-
-function save(){
-  localStorage.setItem('creditCustomers', JSON.stringify(customers));
-  localStorage.setItem('fabricPrices2', JSON.stringify(prices));
-}
-
-// ── UTILS ──────────────────────────────────────────────────
-function fmt(n){
-  if(n===null||n===undefined||isNaN(n)) return '—';
-  return Number(n).toLocaleString('en-ET',{minimumFractionDigits:2,maximumFractionDigits:2})+' ብር';
-}
-function fmtN(n){
-  if(!n&&n!==0) return '—';
-  return Number(n).toLocaleString('en-ET',{minimumFractionDigits:0,maximumFractionDigits:2});
-}
-function todayISO(){return new Date().toISOString().slice(0,10);}
-function fmtDate(iso){
-  if(!iso) return '';
-  const d=new Date(iso+'T00:00:00');
-  return d.toLocaleDateString('am-ET',{year:'numeric',month:'short',day:'numeric'});
-}
-function toast(msg,ok=true){
-  const t=document.getElementById('toast');
-  t.textContent=msg;
-  t.style.background=ok?'#1A5A8A':'#C0392B';
-  t.style.opacity='1';
-  setTimeout(()=>t.style.opacity='0',2400);
-}
-function uid(){return Date.now()+Math.floor(Math.random()*1000);}
-
-// ── CUSTOMER HELPERS ──────────────────────────────────────
-function getCustomer(id){return customers.find(c=>c.id===id);}
-function totalCredit(c){return (c.purchases||[]).reduce((s,p)=>s+(p.sellPrice||0),0);}
-function totalPaid(c){return (c.payments||[]).reduce((s,p)=>s+(p.amount||0),0);}
-function remaining(c){return totalCredit(c)-totalPaid(c);}
-
-// ── VIEWS ─────────────────────────────────────────────────
-function showView(id){
-  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
-  document.getElementById('view-'+id).classList.add('active');
-  const isDetail = id==='detail';
-  document.getElementById('back-header-btn').style.display = isDetail?'inline-block':'none';
-  document.getElementById('header-sub').textContent =
-    isDetail ? (getCustomer(currentCustomerId)||{name:'—'}).name : 'የጨርቅ ሱቅ • Credit Tracker';
-}
-function goBack(){showView('dashboard');renderDashboard();}
-
-// ── DASHBOARD ─────────────────────────────────────────────
-function renderDashboard(){
-  const totC = customers.reduce((s,c)=>s+totalCredit(c),0);
-  const totP = customers.reduce((s,c)=>s+totalPaid(c),0);
-  const totR = totC-totP;
-  document.getElementById('d-total-credit').textContent = fmt(totC);
-  document.getElementById('d-total-paid').textContent   = fmt(totP);
-  document.getElementById('d-remaining').textContent    = fmt(totR);
-  document.getElementById('d-count').textContent        = customers.length;
-
-  const list = document.getElementById('customer-list');
-  if(!customers.length){
-    list.innerHTML='<div class="empty">ምንም ደምበኛ የለም።<br>➕ ተጫን ደምበኛ ጨምር።</div>';
-    return;
+async function download(name,content,type){
+ const blob=new Blob([content],{type});
+ const file=new File([blob],name,{type});
+ // Prefer the native iPhone/iPad share sheet so the user can choose Save to Files.
+ try{
+  if(navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
+   await navigator.share({files:[file],title:name});
+   return true;
   }
-
-  // Sort by remaining desc
-  const sorted=[...customers].sort((a,b)=>remaining(b)-remaining(a));
-  list.innerHTML = sorted.map(c=>{
-    const cred=totalCredit(c), paid=totalPaid(c), rem=remaining(c);
-    const pct = cred>0?Math.min(100,(paid/cred)*100):100;
-    let cardClass='', badgeClass='', badgeTxt='';
-    if(rem<=0){cardClass='paid';badgeClass='badge-paid';badgeTxt='✅ ተከፍሏል';}
-    else if(paid>0){cardClass='partial';badgeClass='badge-partial';badgeTxt='⏳ ከፊል';}
-    else{cardClass='high';badgeClass='badge-owed';badgeTxt='❌ ያልተከፈለ';}
-    const lastTxn=[...(c.purchases||[]),...(c.payments||[])].sort((a,b)=>b.id-a.id)[0];
-    return `
-    <div class="customer-card ${cardClass}" onclick="openDetail('${c.id}')">
-      <div class="cc-header">
-        <div>
-          <div class="cc-name">${c.name}</div>
-          ${c.phone?`<div class="cc-phone">📞 ${c.phone}</div>`:''}
-        </div>
-        <span class="cc-badge ${badgeClass}">${badgeTxt}</span>
-      </div>
-      <div style="margin-top:9px;background:#EEE;border-radius:6px;height:6px;overflow:hidden;">
-        <div style="width:${pct}%;background:${rem<=0?'var(--green)':paid>0?'var(--orange)':'var(--red)'};height:100%;border-radius:6px;transition:.4s;"></div>
-      </div>
-      <div class="cc-amounts">
-        <div class="cc-amt"><span class="a-lbl">ክሬዲት</span><span class="a-val a-red">${fmt(cred)}</span></div>
-        <div class="cc-amt"><span class="a-lbl">ክፍያ</span><span class="a-val a-green">${fmt(paid)}</span></div>
-        <div class="cc-amt"><span class="a-lbl">ቀሪ</span><span class="a-val a-gold">${fmt(rem)}</span></div>
-      </div>
-      ${lastTxn?`<div class="cc-last">⏱ ዝለኛ: ${fmtDate(lastTxn.date)}</div>`:''}
-    </div>`;
-  }).join('');
+ }catch(err){if(err && err.name==='AbortError') return false;}
+ // Browser fallback: do not revoke the temporary URL immediately (Safari needs time).
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=name;a.style.display='none';
+ document.body.appendChild(a);a.click();
+ setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},60000);
+ return true;
 }
-
-// ── DETAIL VIEW ───────────────────────────────────────────
-function openDetail(id){
-  currentCustomerId = id;
-  const c=getCustomer(id);
-  if(!c) return;
-  showView('detail');
-  renderDetail(c);
+async function downloadBackup(){
+ try{
+  const payload={...state,exportedAt:new Date().toISOString(),app:'Credit Monitor',backupVersion:1};
+  const ok=await download('credit-monitor-backup-'+today()+'.json',JSON.stringify(payload,null,2),'application/json');
+  if(ok!==false) alert('Backup prepared. In the iPhone sharing menu, choose Save to Files to keep a copy.');
+ }catch(err){alert('Backup could not be created. Please try again.')}
 }
-
-function renderDetail(c){
-  const cred=totalCredit(c), paid=totalPaid(c), rem=remaining(c);
-  document.getElementById('dh-name').textContent  = c.name;
-  document.getElementById('dh-phone').textContent = c.phone?'📞 '+c.phone:'';
-  document.getElementById('dh-credit').textContent = fmt(cred);
-  document.getElementById('dh-paid').textContent   = fmt(paid);
-  document.getElementById('dh-remain').textContent = fmt(rem);
-  renderTxns(c);
+async function downloadCSV(){
+ const rows=[['Type','Customer/Buyer','Date','Fabric','Quantity','Unit price','Amount','Method','Notes'],...state.records.map(r=>[r.type,customerName(r.customerId),r.date,r.fabric,r.rolls,r.price,r.amount,r.method,r.notes]),...state.stockIns.map(r=>['Stock in',r.supplier,r.date,invName(r.itemId),r.qty,r.cost,r.qty*r.cost,'',r.notes]),...state.itemSales.map(r=>['Item sale',r.buyer,r.date,invName(r.itemId),r.meters||r.qty,r.price,r.total,r.method,'Profit: '+r.profit]),...state.expenses.map(r=>['Expense',r.category,r.date,r.description,'','','-'+r.amount,r.method,''])];
+ const csv=rows.map(row=>row.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+ try{await download('credit-monitor-transactions-'+today()+'.csv',csv,'text/csv;charset=utf-8')}catch(err){alert('CSV export could not be created. Please try again.')}
 }
-
-function switchDetailTab(tab, btn){
-  detailTab=tab;
-  document.querySelectorAll('.mini-tab').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
-  const c=getCustomer(currentCustomerId);
-  if(c) renderTxns(c);
-}
-
-function renderTxns(c){
-  const purchases=(c.purchases||[]).map(p=>({...p,kind:'purchase'}));
-  const payments=(c.payments||[]).map(p=>({...p,kind:'payment'}));
-  let all=[...purchases,...payments].sort((a,b)=>b.id-a.id);
-  if(detailTab==='purchase') all=purchases.sort((a,b)=>b.id-a.id);
-  if(detailTab==='payment')  all=payments.sort((a,b)=>b.id-a.id);
-
-  const el=document.getElementById('detail-txn-list');
-  if(!all.length){el.innerHTML='<div class="empty">ምንም መዝገብ የለም።</div>';return;}
-
-  el.innerHTML=all.map(t=>{
-    if(t.kind==='purchase') return `
-      <div class="txn-item purchase">
-        <button class="txn-del" onclick="deleteTxn('purchase','${t.id}')">✕</button>
-        <div class="txn-header">
-          <span class="txn-label">🧵 ${t.fabric}</span>
-          <span class="txn-date">${fmtDate(t.date)}</span>
-        </div>
-        <div class="txn-detail">
-          ${t.rolls} ሮሎች × ${fmtN(t.metersPerRoll)} ሜ/ሮ = ${fmtN(t.totalMeters)} ሜ
-          | ወጪ/ሜ: ${fmtN(t.costPerMeter)} ብር
-          ${t.note?' | '+t.note:''}
-        </div>
-        <div class="txn-amount" style="color:var(--red);">💳 ክሬዲት: ${fmt(t.sellPrice)}</div>
-        <div style="font-size:.75rem;color:var(--text2);margin-top:3px;">ወጪ: ${fmt(t.totalCost)}</div>
-      </div>`;
-    if(t.kind==='payment') return `
-      <div class="txn-item payment">
-        <button class="txn-del" onclick="deleteTxn('payment','${t.id}')">✕</button>
-        <div class="txn-header">
-          <span class="txn-label">💳 ክፍያ — ${t.method}</span>
-          <span class="txn-date">${fmtDate(t.date)}</span>
-        </div>
-        <div class="txn-detail">
-          ${t.ref?'Ref: '+t.ref+' | ':''}${t.note||''}
-        </div>
-        <div class="txn-amount" style="color:var(--green);">✅ ተከፈለ: ${fmt(t.amount)}</div>
-      </div>`;
-    return '';
-  }).join('');
-}
-
-function deleteTxn(kind, id){
-  if(!confirm('ይህን መዝገብ ይሰርዙ?')) return;
-  const c=getCustomer(currentCustomerId);
-  if(!c) return;
-  if(kind==='purchase') c.purchases=(c.purchases||[]).filter(p=>String(p.id)!==String(id));
-  if(kind==='payment')  c.payments=(c.payments||[]).filter(p=>String(p.id)!==String(id));
-  save(); renderDetail(c); toast('🗑 ተሰርዟል');
-}
-
-// ── ADD CUSTOMER ──────────────────────────────────────────
-function openAddCustomerModal(){openModal('modal-customer');}
-function addCustomer(){
-  const name=document.getElementById('c-name').value.trim();
-  if(!name){toast('ስም ያስገቡ!',false);return;}
-  const c={
-    id:uid(), name, phone:document.getElementById('c-phone').value.trim(),
-    note:document.getElementById('c-note').value.trim(),
-    createdAt:todayISO(), purchases:[], payments:[]
-  };
-  customers.push(c); save();
-  closeModal('modal-customer');
-  document.getElementById('c-name').value='';
-  document.getElementById('c-phone').value='';
-  document.getElementById('c-note').value='';
-  renderDashboard();
-  toast('✅ ደምበኛ ተጨምሯል!');
-  // Auto-open detail
-  openDetail(c.id);
-}
-
-// ── PURCHASE MODAL ────────────────────────────────────────
-function openPurchaseModal(){
-  populateFabricSelect();
-  document.getElementById('p-date').value=todayISO();
-  document.getElementById('p-rolls').value='';
-  document.getElementById('p-sell').value='';
-  document.getElementById('p-note').value='';
-  document.getElementById('p-total-m').value='';
-  document.getElementById('p-cost-pm').value='';
-  document.getElementById('p-mpr-manual').style.display='none';
-  document.querySelectorAll('input[name="p-mpr"]').forEach(r=>r.checked=false);
-  document.getElementById('p-calc').classList.remove('show');
-  openModal('modal-purchase');
-}
-
-function populateFabricSelect(){
-  const sel=document.getElementById('p-fabric');
-  sel.innerHTML='<option value="">— ጨርቅ ይምረጡ —</option>';
-  Object.entries(prices).forEach(([name,price])=>{
-    sel.innerHTML+=`<option value="${name}">${name} (${price} ብር/ሜ)</option>`;
-  });
-}
-
-function onPFabricChange(){
-  const fab=document.getElementById('p-fabric').value;
-  document.getElementById('p-cost-pm').value = fab&&prices[fab] ? prices[fab] : '';
-  recalcP();
-}
-
-function onMPRChange(){
-  const sel=document.querySelector('input[name="p-mpr"]:checked');
-  const manual=document.getElementById('p-mpr-manual');
-  manual.style.display=sel&&sel.value==='manual'?'block':'none';
-  if(sel&&sel.value==='manual'){manual.focus();}
-  recalcP();
-}
-
-function getMPR(){
-  const sel=document.querySelector('input[name="p-mpr"]:checked');
-  if(!sel) return null;
-  if(sel.value==='manual'){
-    const v=parseFloat(document.getElementById('p-mpr-manual').value);
-    return isNaN(v)||v<=0?null:v;
-  }
-  return parseFloat(sel.value);
-}
-
-function recalcP(){
-  const costPM = parseFloat(document.getElementById('p-cost-pm').value)||0;
-  const mpr = getMPR();
-  const rolls = parseFloat(document.getElementById('p-rolls').value)||0;
-  const sell = parseFloat(document.getElementById('p-sell').value)||0;
-  const calc=document.getElementById('p-calc');
-
-  if(mpr&&rolls>0){
-    const tm=mpr*rolls;
-    document.getElementById('p-total-m').value=tm.toFixed(2);
-    if(costPM>0){
-      const tc=tm*costPM;
-      calc.classList.add('show');
-      document.getElementById('pc-meters').textContent=fmtN(tm)+' ሜ';
-      document.getElementById('pc-cost').textContent=fmt(tc);
-      document.getElementById('pc-sell').textContent=sell>0?fmt(sell):'— (ገና አልተሞላም)';
-      document.getElementById('pc-credit').textContent=sell>0?fmt(sell):'—';
-    } else { calc.classList.remove('show'); }
-  } else {
-    document.getElementById('p-total-m').value='';
-    calc.classList.remove('show');
-  }
-}
-
-function addPurchase(){
-  const fab=document.getElementById('p-fabric').value;
-  if(!fab){toast('ጨርቅ ዓይነት ይምረጡ!',false);return;}
-  const mpr=getMPR();
-  if(!mpr){toast('ሜትር/ሮል ይምረጡ!',false);return;}
-  const rolls=parseFloat(document.getElementById('p-rolls').value);
-  if(!rolls||rolls<=0){toast('ሮሎች ቁጥር ያስገቡ!',false);return;}
-  const sell=parseFloat(document.getElementById('p-sell').value);
-  if(!sell||sell<=0){toast('ሽያጭ ዋጋ ያስገቡ!',false);return;}
-  const costPM=parseFloat(document.getElementById('p-cost-pm').value)||prices[fab]||0;
-  const tm=mpr*rolls;
-  const tc=tm*costPM;
-  const c=getCustomer(currentCustomerId);
-  if(!c) return;
-  c.purchases=(c.purchases||[]);
-  c.purchases.push({
-    id:uid(), date:document.getElementById('p-date').value||todayISO(),
-    fabric:fab, costPerMeter:costPM, metersPerRoll:mpr,
-    rolls:rolls, totalMeters:tm, totalCost:tc, sellPrice:sell,
-    note:document.getElementById('p-note').value.trim()
-  });
-  save(); closeModal('modal-purchase');
-  renderDetail(c); toast('✅ ሽያጭ ተጨምሯል!');
-}
-
-// ── PAYMENT MODAL ─────────────────────────────────────────
-function openPaymentModal(){
-  const c=getCustomer(currentCustomerId);
-  const rem=c?remaining(c):0;
-  document.getElementById('pay-amount').value='';
-  document.getElementById('pay-ref').value='';
-  document.getElementById('pay-note').value='';
-  document.getElementById('pay-date').value=todayISO();
-  document.getElementById('pay-method').value='ጥሬ ገንዘብ';
-  document.getElementById('pay-ref-row').style.display='none';
-  const ri=document.getElementById('pay-remaining-info');
-  if(rem>0){
-    ri.style.display='block';
-    document.getElementById('pay-remain-lbl').textContent=fmt(rem);
-  } else { ri.style.display='none'; }
-  openModal('modal-payment');
-}
-
-document.getElementById('pay-method').addEventListener('change',function(){
-  const needs=['CBE','BOA','Awash','ቴሌብር'];
-  document.getElementById('pay-ref-row').style.display=
-    needs.includes(this.value)?'block':'none';
-});
-
-function addPayment(){
-  const amount=parseFloat(document.getElementById('pay-amount').value);
-  if(!amount||amount<=0){toast('ክፍያ መጠን ያስገቡ!',false);return;}
-  const c=getCustomer(currentCustomerId);
-  if(!c) return;
-  const rem=remaining(c);
-  if(amount>rem+0.01){
-    if(!confirm(`ቀሪ ሂሳቡ ${fmt(rem)} ነው። ${fmt(amount)} ለመክፈል ይፈቀዳሉ?`)) return;
-  }
-  c.payments=(c.payments||[]);
-  c.payments.push({
-    id:uid(), date:document.getElementById('pay-date').value||todayISO(),
-    amount:amount, method:document.getElementById('pay-method').value,
-    ref:document.getElementById('pay-ref').value.trim(),
-    note:document.getElementById('pay-note').value.trim()
-  });
-  save(); closeModal('modal-payment');
-  renderDetail(c); toast('💳 ክፍያ ተጨምሯል!');
-}
-
-// ── PRICES MODAL ──────────────────────────────────────────
-function openPricesModal(){
-  const form=document.getElementById('prices-form');
-  form.innerHTML=Object.entries(prices).map(([name,price])=>`
-    <div class="price-row">
-      <label>${name}</label>
-      <input type="number" id="pr-${name.replace(/\s+/g,'_')}" value="${price}" min="1" step="0.5">
-      <span class="price-unit">ብር/ሜ</span>
-    </div>`).join('');
-  openModal('modal-prices');
-}
-
-function savePrices(){
-  Object.keys(prices).forEach(name=>{
-    const inp=document.getElementById('pr-'+name.replace(/\s+/g,'_'));
-    if(inp){const v=parseFloat(inp.value);if(v>0)prices[name]=v;}
-  });
-  save(); closeModal('modal-prices');
-  toast('✅ ዋጋ ተቀምጧል!');
-}
-
-// ── MODAL HELPERS ─────────────────────────────────────────
-function openModal(id){document.getElementById(id).classList.add('open');}
-function closeModal(id){document.getElementById(id).classList.remove('open');}
-document.querySelectorAll('.modal-overlay').forEach(m=>{
-  m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');});
-});
-
-// ── INIT ──────────────────────────────────────────────────
-renderDashboard();
+load();render();
+})();
 </script>
 </body>
 </html>
