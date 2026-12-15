@@ -115,20 +115,27 @@ function deleteTransaction(id){const r=state.records.find(x=>x.id===id);if(!r)re
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.reportRefresh){const a=$('#reportFrom').value,z=$('#reportTo').value;if(!a||!z||a>z)return alert('Please choose a valid date range.');reportFrom=a;reportTo=z;render()}if(b.dataset.reportReset){reportFrom=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01'})();reportTo=today();render()}if(b.dataset.reportPdf)downloadPDFReport();if(b.dataset.page)go(b.dataset.page);if(b.dataset.go)go(b.dataset.go);if(b.dataset.action==='new-customer')customerForm();if(b.dataset.action==='new-sale')chooseSaleItem();if(b.dataset.action==='new-payment')recordForm({},'payment');if(b.dataset.action==='new-item')itemForm();if(b.dataset.action==='new-stock')stockForm();if(b.dataset.action==='new-expense')expenseForm();if(b.dataset.editExpense){const ex=state.expenses.find(x=>x.id===b.dataset.editExpense);if(ex)expenseForm(ex)}if(b.dataset.deleteExpense){if(confirm('Delete this expense? Net profit will be recalculated.')){state.expenses=state.expenses.filter(x=>x.id!==b.dataset.deleteExpense);save();render()}}if(b.dataset.actionSell)sellForm(b.dataset.actionSell);if(b.dataset.editItem){const it=state.inventory.find(x=>x.id===b.dataset.editItem);if(it)itemForm(it)}if(b.dataset.deleteItemsale){const sale=state.itemSales.find(x=>x.id===b.dataset.deleteItemsale);if(sale&&confirm('Delete this sale and return the sold quantity to stock?')){const it=state.inventory.find(x=>x.id===sale.itemId);if(it){const old=Number(it.qty||0),q=Number(sale.qty||0),newq=old+q,oldCost=Number(it.avgCost||0),saleUnitCost=Number(sale.costTotal||0)/Math.max(q,.000001);it.avgCost=((old*oldCost)+(q*saleUnitCost))/newq;it.qty=newq}state.itemSales=state.itemSales.filter(x=>x.id!==sale.id);save();render()}}if(b.dataset.edit-customer){const c=state.customers.find(x=>x.id===b.dataset.editCustomer);customerForm(c)}if(b.dataset.detailCustomer)customerDetail(b.dataset.detailCustomer);if(b.dataset.editRecord){const r=state.records.find(x=>x.id===b.dataset.editRecord);recordForm(r,r.type)}if(b.id==='quickAdd')chooseSaleItem();if(b.id==='closeModal')closeModal();if(b.dataset.backup)downloadBackup();if(b.dataset.import)$('#importFile').click();if(b.dataset.exportCsv)downloadCSV()});
 $('#closeModal').onclick=closeModal;$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 $('#importFile').onchange=async e=>{
- const f=e.target.files && e.target.files[0];if(!f)return;
+ const file=e.target.files&&e.target.files[0];if(!file)return;
  try{
-  let raw;
-  if(typeof f.text==='function') raw=await f.text();
-  else raw=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsText(f)});
+  const raw=typeof file.text==='function'?await file.text():await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsText(file)});
   const d=JSON.parse(raw);
-  if(!d || !Array.isArray(d.customers) || !Array.isArray(d.records)) throw Error('Invalid backup structure');
-  const validCustomers=d.customers.every(c=>c && typeof c.id==='string' && typeof c.name==='string');
-  const validRecords=d.records.every(r=>r && typeof r.id==='string' && (r.type==='sale'||r.type==='payment') && typeof r.customerId==='string' && Number.isFinite(Number(r.amount)));
-  if(!validCustomers || !validRecords) throw Error('Invalid backup records');
-  if(!confirm('Restore '+d.customers.length+' customers and '+d.records.length+' transactions? This replaces the records currently saved in this browser. Cancel if you have not backed up the current data.')) return;
-  state={customers:d.customers,records:d.records,inventory:Array.isArray(d.inventory)?d.inventory:[],stockIns:Array.isArray(d.stockIns)?d.stockIns:[],itemSales:Array.isArray(d.itemSales)?d.itemSales:[],expenses:Array.isArray(d.expenses)?d.expenses:[]};save();go('dashboard');
-  alert('Backup restored successfully. Your customer and transaction lists have been updated.');
- }catch(err){alert('Restore failed: this file is not a valid Credit Monitor JSON backup, or it could not be read. Your current records have not been replaced.')}
+  if(!d||typeof d!=='object'||!Array.isArray(d.customers)||!Array.isArray(d.records))throw Error('Invalid backup structure');
+  const arrays=['inventory','stockIns','itemSales','expenses'];
+  for(const key of arrays)if(d[key]!==undefined&&!Array.isArray(d[key]))throw Error('Invalid '+key+' data');
+  const next={customers:d.customers,records:d.records,inventory:d.inventory||[],stockIns:d.stockIns||[],itemSales:d.itemSales||[],expenses:d.expenses||[]};
+  const validCustomers=next.customers.every(c=>c&&typeof c.id==='string'&&typeof c.name==='string');
+  const validRecords=next.records.every(r=>r&&typeof r.id==='string'&&(r.type==='sale'||r.type==='payment')&&typeof r.customerId==='string'&&Number.isFinite(Number(r.amount))&&Number(r.amount)>=0);
+  const validInventory=next.inventory.every(x=>x&&typeof x.id==='string'&&typeof x.name==='string'&&Number.isFinite(Number(x.qty||0)));
+  const validStock=next.stockIns.every(x=>x&&typeof x.id==='string'&&typeof x.itemId==='string'&&Number.isFinite(Number(x.qty??x.meters??0)));
+  const validSales=next.itemSales.every(x=>x&&typeof x.id==='string'&&typeof x.itemId==='string'&&Number.isFinite(Number(x.qty??x.meters))&&Number.isFinite(Number(x.total))&&Number.isFinite(Number(x.costTotal||0)));
+  const validExpenses=next.expenses.every(x=>x&&typeof x.id==='string'&&Number.isFinite(Number(x.amount))&&Number(x.amount)>=0);
+  if(!validCustomers||!validRecords||!validInventory||!validStock||!validSales||!validExpenses)throw Error('Invalid backup records');
+  if(!confirm('Restore '+next.inventory.length+' textile items, '+next.itemSales.length+' sales and '+next.expenses.length+' expenses? This replaces the records currently saved in this browser. Download a backup first if you want to keep the current data.'))return;
+  // Persist the complete replacement before changing the live in-memory state.
+  localStorage.setItem(KEY,JSON.stringify(next));
+  state=next;go('dashboard');
+  alert('Backup restored successfully. Your inventory, sales, expenses and saved records have been restored.');
+ }catch(err){alert('Import failed: this file is not a valid Textile Manager backup, or your browser could not save it. Your existing saved records have not been intentionally replaced.')}
  finally{e.target.value=''}
 };
 async function download(name,content,type){
@@ -150,7 +157,7 @@ async function download(name,content,type){
 }
 async function downloadBackup(){
  try{
-  const payload={...state,exportedAt:new Date().toISOString(),app:'Credit Monitor',backupVersion:1};
+  const payload={...state,exportedAt:new Date().toISOString(),app:'Textile Manager',backupVersion:2};
   const ok=await download('credit-monitor-backup-'+today()+'.json',JSON.stringify(payload,null,2),'application/json');
   if(ok!==false) alert('Backup prepared. In the iPhone sharing menu, choose Save to Files to keep a copy.');
  }catch(err){alert('Backup could not be created. Please try again.')}
