@@ -158,7 +158,7 @@ async function downloadCSV(){
  const d=reportData(),rows=[['Type','Customer / Buyer','Date','Fabric','Quantity (m)','Unit price','Amount (ETB)','Method','Notes'],
  ...d.sales.map(r=>['Textile sale',r.buyer,r.date,invName(r.itemId),r.meters||r.qty,r.price,r.total,r.method,r.notes||('Profit: '+Number(r.profit||0).toFixed(2))]),
  ...d.expenses.map(r=>['Expense',r.category,r.date,r.description,'','',-Number(r.amount||0),r.method,''])];
- const csv='\\uFEFF'+rows.map(row=>row.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
+ const csv='\uFEFF'+rows.map(row=>row.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
  try{await download('textile-report-'+reportFrom+'-to-'+reportTo+'.csv',csv,'text/csv;charset=utf-8')}catch(err){alert('CSV export could not be created. Please try again.')}
 }
 function downloadPDFReport(){
