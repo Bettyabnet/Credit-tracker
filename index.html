@@ -71,6 +71,14 @@ body{background:radial-gradient(ellipse at 12% 0%,#e3f3fb 0,transparent 34%),var
 @media(prefers-reduced-motion:reduce){.stat,.card,.logo,.trade-bar{animation:none!important}}
 
 </style>
+
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./texo-icon.svg">
+<link rel="apple-touch-icon" href="./texo-icon.svg">
+<meta name="application-name" content="TEXO">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TEXO">
+<meta name="mobile-web-app-capable" content="yes">
 </head>
 <body>
 <div class="app">
@@ -281,6 +289,8 @@ function downloadPDFReport(){
  const html='<!doctype html><html><head><meta charset="utf-8"><title>Textile business report</title><style>body{font:14px Arial,sans-serif;color:#30251f;padding:28px}h1{color:#5a3929}h2{margin-top:28px;color:#5a3929}p{color:#66584e}.summary{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.tile{border:1px solid #ddd;padding:12px;border-radius:8px}table{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px}th,td{border:1px solid #ddd;padding:7px;text-align:left}th{background:#f2e6d9}.total{font-weight:bold}@media print{body{padding:0}.no-print{display:none}}</style></head><body><h1>Textile Business Report</h1><p>Report period: '+safe(reportFrom)+' to '+safe(reportTo)+'</p><div class="summary"><div class="tile">Sales revenue<br><b>'+fmt(d.revenue)+'</b></div><div class="tile">Cost of goods sold<br><b>'+fmt(d.cost)+'</b></div><div class="tile">Gross profit<br><b>'+fmt(d.profit)+'</b></div><div class="tile">Expenses<br><b>'+fmt(d.expenseTotal)+'</b></div><div class="tile">Net profit<br><b>'+fmt(d.netProfit)+'</b></div><div class="tile">Metres sold<br><b>'+d.meters.toFixed(2)+' m</b></div></div><h2>Sales details</h2><table><thead><tr><th>Date</th><th>Textile</th><th>Buyer</th><th>Metres</th><th>Price / m</th><th>Total</th><th>Profit</th></tr></thead><tbody>'+(salesRows||'<tr><td colspan="7">No sales in this date range.</td></tr>')+'</tbody></table><h2>Expense details</h2><table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th></tr></thead><tbody>'+(expenseRows||'<tr><td colspan="4">No expenses in this date range.</td></tr>')+'</tbody></table><h2>Customer credit summary</h2><div class="summary"><div class="tile">Credit purchases<br><b>'+fmt(ct.sales)+'</b></div><div class="tile">Payments received<br><b>'+fmt(ct.payments)+'</b></div><div class="tile">Outstanding credit<br><b>'+fmt(ct.due)+'</b></div><div class="tile">Customers<br><b>'+state.customers.length+'</b></div></div><h2>Credit transactions in report period</h2><table><thead><tr><th>Date</th><th>Type</th><th>Customer</th><th>Details</th><th>Amount</th></tr></thead><tbody>'+(creditRows||'<tr><td colspan="5">No credit transactions in this date range.</td></tr>')+'</tbody></table><h2>Customers with outstanding balances</h2><table><thead><tr><th>Customer</th><th>Phone</th><th>Balance due</th></tr></thead><tbody>'+(owingRows||'<tr><td colspan="3">No outstanding balances.</td></tr>')+'</tbody></table><p>Prepared by TEXO. Net profit is an estimate based on the entries saved in this app.</p><button class="no-print" onclick="window.print()">Print / Save as PDF</button><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>';
  const w=window.open('','_blank');if(!w){alert('Please allow pop-ups for this app, then tap Download PDF report again.');return}w.document.open();w.document.write(html);w.document.close();
 }
+
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(err=>console.warn('TEXO offline setup:',err)));}
 load();render();applyLanguage();
 })();
 </script>
