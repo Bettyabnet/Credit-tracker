@@ -206,6 +206,29 @@ function itemForm(item={},afterSave=null){
   render();
   if(typeof afterSave==='function')afterSave();
  };
+ if(item.id){
+  const del=$('#deleteItem');
+  if(del)del.onclick=e=>{
+   e.preventDefault();e.stopPropagation();
+   const existing=state.inventory.find(x=>String(x.id)===String(item.id));
+   if(!existing)return alert('This textile is no longer in the current stock list.');
+   if(Number(existing.qty||0)>0)return alert('This textile still has stock. Record a sale or adjust the remaining stock to zero before deleting it. Your stock has not been changed.');
+   if(!confirm('Delete this textile? Its past sales and stock history will remain in the app reports.'))return;
+   const previous=state.inventory;
+   state.inventory=state.inventory.filter(x=>String(x.id)!==String(item.id));
+   try{
+    save();
+    const saved=JSON.parse(localStorage.getItem(KEY)||'{}');
+    if(!Array.isArray(saved.inventory)||saved.inventory.some(x=>String(x.id)===String(item.id)))throw new Error('Delete verification failed');
+   }catch(err){
+    state.inventory=previous;
+    alert('TEXO could not delete this textile from this device. Your records have been kept.');
+    console.error('TEXO textile delete failed:',err);
+    return;
+   }
+   closeModal();page='inventory';render();
+  };
+ }
 }
 function parseRollLengths(raw){return String(raw||'').trim().split(/[;,\s]+/).filter(Boolean).map(Number)}
 function rollMeters(rolls,perRoll,lengths){const vals=parseRollLengths(lengths);if(vals.length){if(vals.some(x=>!Number.isFinite(x)||x<=0))return NaN;return vals.reduce((a,b)=>a+b,0)}return Number(rolls||0)*Number(perRoll||0)}
