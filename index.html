@@ -176,45 +176,36 @@ function itemForm(item={},afterSave=null){
   if(!name)return alert('Please enter the textile or fabric name.');
   if(!['meter','kg','other'].includes(nextUnit))return alert('Please choose a valid stock unit.');
   if(!Number.isFinite(price)||price<0)return alert('Please enter a valid selling price.');
-  const previous=JSON.stringify(state.inventory);
+  const previous=state.inventory;
+  const previousCopy=previous.map(x=>({...x}));
   let obj;
   if(item.id){
    const existing=state.inventory.find(x=>String(x.id)===String(item.id));
    if(!existing)return alert('This textile could not be found in the current stock list. Refresh the app and try again.');
    if(nextUnit!==unit&&(Number(existing.qty||0)>0||state.itemSales.some(x=>String(x.itemId)===String(item.id))||state.stockIns.some(x=>String(x.itemId)===String(item.id))))return alert('This textile already has stock or transaction history. Keep its current unit and create a new textile for a different unit.');
-   Object.assign(existing,{name,unit:nextUnit,sellPrice:price,qty:Number(existing.qty||0),avgCost:Number(existing.avgCost||0)});
-   obj=existing;
+   obj={...existing,name,unit:nextUnit,sellPrice:price,qty:Number(existing.qty||0),avgCost:Number(existing.avgCost||0)};
+   state.inventory=state.inventory.map(x=>String(x.id)===String(item.id)?obj:x);
   }else{
    obj={id:uid(),name,unit:nextUnit,sellPrice:price,qty:0,avgCost:0};
-   state.inventory.push(obj);
+   state.inventory=[...state.inventory,obj];
   }
   try{
    save();
    const saved=JSON.parse(localStorage.getItem(KEY)||'{}');
    const confirmed=Array.isArray(saved.inventory)&&saved.inventory.find(x=>String(x.id)===String(obj.id));
    if(!confirmed||confirmed.name!==name||confirmed.unit!==nextUnit||Number(confirmed.sellPrice||0)!==price)throw new Error('Saved textile verification failed');
-   closeModal();
-   page='inventory';
-   document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page==='inventory'));
-   render();
-   if(typeof afterSave==='function')afterSave();
   }catch(err){
-   state.inventory=JSON.parse(previous);
-   alert('TEXO could not confirm the textile was saved on this device. Your other records were kept. Please download a backup before trying again.');
+   state.inventory=previousCopy;
+   alert('TEXO could not save this textile on this device. Your other records were kept. Please download a backup before trying again.');
    console.error('TEXO textile save failed:',err);
+   return;
   }
+  closeModal();
+  page='inventory';
+  document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page==='inventory'));
+  render();
+  if(typeof afterSave==='function')afterSave();
  };
- if(item.id){
-  const del=$('#deleteItem');
-  if(del)del.onclick=()=>{
-   const existing=state.inventory.find(x=>String(x.id)===String(item.id));
-   if(!existing)return;
-   if(Number(existing.qty)>0)return alert('This textile still has stock. Sell or otherwise account for the remaining stock before deleting.');
-   if(!confirm('Delete this textile? Past sales will remain in reports.'))return;
-   state.inventory=state.inventory.filter(x=>String(x.id)!==String(item.id));
-   save();closeModal();page='inventory';render();
-  };
- }
 }
 function parseRollLengths(raw){return String(raw||'').trim().split(/[;,\s]+/).filter(Boolean).map(Number)}
 function rollMeters(rolls,perRoll,lengths){const vals=parseRollLengths(lengths);if(vals.length){if(vals.some(x=>!Number.isFinite(x)||x<=0))return NaN;return vals.reduce((a,b)=>a+b,0)}return Number(rolls||0)*Number(perRoll||0)}
