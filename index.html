@@ -102,7 +102,8 @@ body{background:radial-gradient(ellipse at 12% 0%,#e3f3fb 0,transparent 34%),var
 <script>
 (()=>{
 'use strict';
-const KEY='credit_monitor_v1';
+const KEY='texo_business_manager_v1';
+const LEGACY_KEY='credit_monitor_v1';
 let state={customers:[],records:[],inventory:[],stockIns:[],itemSales:[],expenses:[]},page='dashboard',filter='',editing=null;
 const $=s=>document.querySelector(s);
 const money=n=>'ETB '+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -138,7 +139,7 @@ function applyLanguage(){const am=appLanguage==='am';document.documentElement.la
 }
 function toggleLanguage(){appLanguage=appLanguage==='am'?'en':'am';localStorage.setItem('texo_language',appLanguage);applyLanguage()}
 
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'{}');state={customers:Array.isArray(d.customers)?d.customers:[],records:Array.isArray(d.records)?d.records:[],inventory:Array.isArray(d.inventory)?d.inventory:[],stockIns:Array.isArray(d.stockIns)?d.stockIns:[],itemSales:Array.isArray(d.itemSales)?d.itemSales:[],expenses:Array.isArray(d.expenses)?d.expenses:[],supplierPayments:Array.isArray(d.supplierPayments)?d.supplierPayments:[],legacyHistory:Array.isArray(d.legacyHistory)?d.legacyHistory:[],legacyImports:Array.isArray(d.legacyImports)?d.legacyImports:[]}}catch(e){state={customers:[],records:[],inventory:[],stockIns:[],itemSales:[],expenses:[],supplierPayments:[],legacyHistory:[],legacyImports:[]}}}
+function load(){try{let raw=localStorage.getItem(KEY);if(!raw){const legacyRaw=localStorage.getItem(LEGACY_KEY);if(legacyRaw){const legacy=JSON.parse(legacyRaw);const looksLikeTexo=legacy&&typeof legacy==='object'&&(Array.isArray(legacy.inventory)||Array.isArray(legacy.stockIns)||Array.isArray(legacy.itemSales)||Array.isArray(legacy.expenses)||Array.isArray(legacy.supplierPayments));if(looksLikeTexo){raw=legacyRaw;localStorage.setItem(KEY,legacyRaw)}}}const d=JSON.parse(raw||'{}');state={customers:Array.isArray(d.customers)?d.customers:[],records:Array.isArray(d.records)?d.records:[],inventory:Array.isArray(d.inventory)?d.inventory:[],stockIns:Array.isArray(d.stockIns)?d.stockIns:[],itemSales:Array.isArray(d.itemSales)?d.itemSales:[],expenses:Array.isArray(d.expenses)?d.expenses:[],supplierPayments:Array.isArray(d.supplierPayments)?d.supplierPayments:[],legacyHistory:Array.isArray(d.legacyHistory)?d.legacyHistory:[],legacyImports:Array.isArray(d.legacyImports)?d.legacyImports:[]}}catch(e){console.error('TEXO data load failed:',e);state={customers:[],records:[],inventory:[],stockIns:[],itemSales:[],expenses:[],supplierPayments:[],legacyHistory:[],legacyImports:[]}}}
 function save(){localStorage.setItem(KEY,JSON.stringify(state));}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function balance(id){return state.records.filter(r=>r.customerId===id).reduce((s,r)=>s+(r.type==='sale'?Number(r.amount): -Number(r.amount)),0)}
