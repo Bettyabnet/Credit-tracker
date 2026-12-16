@@ -237,7 +237,7 @@ async function downloadCSV(){
  const d=reportData(),rows=[['Type','Date','Fabric / Category','Buyer / Description','Quantity (m)','Unit price (ETB)','Amount (ETB)','Payment method','Profit (ETB)','Notes'],
  ...d.sales.map(r=>['Textile sale',r.date,invName(r.itemId),r.buyer||'Walk-in buyer',r.meters||r.qty,r.price,r.total,r.method,Number(r.profit||0),r.notes||'']),
  ...d.expenses.map(r=>['Expense',r.date,r.category,r.description,'','',Number(r.amount||0),r.method,'','']),
- ...state.records.filter(r=>!r.date||(r.date>=reportFrom&&r.date<=reportTo)).map(r=>[r.type==='sale'?'Credit purchase':'Customer payment',r.date,customerName(r.customerId),r.fabric||r.method||'',r.rolls||'',r.price||'',Number(r.amount||0),r.method||'','','',r.notes||''])];
+ ...state.records.filter(r=>!r.date||(r.date>=reportFrom&&r.date<=reportTo)).map(r=>[r.type==='sale'?'Credit purchase':'Customer payment',r.date,customerName(r.customerId),r.fabric||r.method||'',r.rolls||'',r.price||'',Number(r.amount||0),r.method||'','',r.notes||''])];
  const csv='\uFEFF'+rows.map(row=>row.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
  try{await download('textile-report-'+reportFrom+'-to-'+reportTo+'.csv',csv,'text/csv;charset=utf-8')}catch(err){alert('CSV export could not be created. Please try again.')}
 }
