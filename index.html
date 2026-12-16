@@ -138,7 +138,7 @@ function applyLanguage(){const am=appLanguage==='am';document.documentElement.la
 }
 function toggleLanguage(){appLanguage=appLanguage==='am'?'en':'am';localStorage.setItem('texo_language',appLanguage);applyLanguage()}
 
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'{}');state={customers:Array.isArray(d.customers)?d.customers:[],records:Array.isArray(d.records)?d.records:[],inventory:Array.isArray(d.inventory)?d.inventory:[],stockIns:Array.isArray(d.stockIns)?d.stockIns:[],itemSales:Array.isArray(d.itemSales)?d.itemSales:[],expenses:Array.isArray(d.expenses)?d.expenses:[]}}catch(e){state={customers:[],records:[],inventory:[],stockIns:[],itemSales:[],expenses:[]}}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'{}');state={customers:Array.isArray(d.customers)?d.customers:[],records:Array.isArray(d.records)?d.records:[],inventory:Array.isArray(d.inventory)?d.inventory:[],stockIns:Array.isArray(d.stockIns)?d.stockIns:[],itemSales:Array.isArray(d.itemSales)?d.itemSales:[],expenses:Array.isArray(d.expenses)?d.expenses:[],supplierPayments:Array.isArray(d.supplierPayments)?d.supplierPayments:[],legacyHistory:Array.isArray(d.legacyHistory)?d.legacyHistory:[],legacyImports:Array.isArray(d.legacyImports)?d.legacyImports:[]}}catch(e){state={customers:[],records:[],inventory:[],stockIns:[],itemSales:[],expenses:[],supplierPayments:[],legacyHistory:[],legacyImports:[]}}}
 function save(){localStorage.setItem(KEY,JSON.stringify(state));}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function balance(id){return state.records.filter(r=>r.customerId===id).reduce((s,r)=>s+(r.type==='sale'?Number(r.amount): -Number(r.amount)),0)}
@@ -228,10 +228,26 @@ $('#importFile').onchange=async e=>{
  try{
   const raw=typeof file.text==='function'?await file.text():await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsText(file)});
   const d=JSON.parse(raw);
+  if(d&&d.app==='Fabric Shop Tracker'&&Array.isArray(d.materials)&&Array.isArray(d.deliveries)&&Array.isArray(d.payments)){
+   const sourceKey='fabric-shop-tracker-'+String(d.exportDate||d.backupVersion||'legacy');
+   if((state.legacyImports||[]).some(x=>x.sourceKey===sourceKey)){alert('This Fabric Shop Tracker file has already been imported. No duplicate records were added.');return}
+   const num=v=>{const n=Number(v);return Number.isFinite(n)?n:0};
+   const byName=new Map(state.inventory.map(x=>[String(x.name||'').trim().toLowerCase(),x]));
+   d.materials.forEach((m,index)=>{const name=String(m.name||m.material||m.item||'').trim();if(!name)return;let item=byName.get(name.toLowerCase());if(!item){item={id:'legacy-fabric-'+String(m.id||index+1),name,unit:'meter',sellPrice:0,qty:0,avgCost:0};state.inventory.push(item);byName.set(name.toLowerCase(),item)}});
+   const newStock=[],paymentRows=[];
+   d.deliveries.forEach((x,index)=>{const name=String(x.material||x.item||'').trim();if(!name)return;let item=byName.get(name.toLowerCase());if(!item){item={id:'legacy-fabric-auto-'+index,name,unit:'meter',sellPrice:0,qty:0,avgCost:0};state.inventory.push(item);byName.set(name.toLowerCase(),item)}const qty=num(x.qty??x.meters??(num(x.rolls)*num(x.per)));if(qty<=0)return;const unitCost=num(x.price??x.purchasePrice??x.costPrice),totalCost=num(x.totalCost)||qty*unitCost,oldQty=num(item.qty),oldCost=oldQty*num(item.avgCost);item.qty=oldQty+qty;item.avgCost=item.qty>0?(oldCost+totalCost)/item.qty:0;newStock.push({id:'legacy-delivery-'+String(x.id||index),itemId:item.id,qty,meters:qty,unit:'meter',cost:unitCost,date:String(x.date||''),supplier:'Imported from Fabric Shop Tracker',notes:[x.notes||'',x.rolls!=null?'Rolls: '+x.rolls:'',x.per!=null?'Length/roll: '+x.per+' m':''].filter(Boolean).join(' · '),legacySourceId:String(x.id||'')})});
+   d.payments.forEach((x,index)=>paymentRows.push({id:'legacy-payment-'+String(x.id||index),date:String(x.date||''),amount:num(x.amount),method:String(x.method||''),notes:String(x.notes||''),source:'Fabric Shop Tracker',legacySourceId:String(x.id||'')}));
+   state.stockIns.push(...newStock);state.supplierPayments=[...(state.supplierPayments||[]),...paymentRows];
+   state.legacyHistory=[...(state.legacyHistory||[]),{source:'Fabric Shop Tracker',exportDate:d.exportDate||'',materials:d.materials,deliveries:d.deliveries,payments:d.payments,sales:Array.isArray(d.sales)?d.sales:[]}];
+   state.legacyImports=[...(state.legacyImports||[]),{sourceKey,importedAt:new Date().toISOString(),materials:d.materials.length,deliveries:newStock.length,payments:paymentRows.length}];
+   localStorage.setItem(KEY,JSON.stringify(state));
+   const saved=JSON.parse(localStorage.getItem(KEY)||'{}');if(!Array.isArray(saved.inventory)||!Array.isArray(saved.stockIns)||!Array.isArray(saved.supplierPayments))throw new Error('Storage verification failed');
+   go('dashboard');alert('Fabric Shop Tracker history imported and merged. '+d.materials.length+' fabric types, '+newStock.length+' deliveries and '+paymentRows.length+' payments were imported. Selling prices are set to 0 so you can enter them. Your existing TEXO records were kept.');return;
+  }
   if(!d||typeof d!=='object'||!Array.isArray(d.customers)||!Array.isArray(d.records))throw Error('Invalid backup structure');
   const arrays=['inventory','stockIns','itemSales','expenses'];
   for(const key of arrays)if(d[key]!==undefined&&!Array.isArray(d[key]))throw Error('Invalid '+key+' data');
-  const next={customers:d.customers,records:d.records,inventory:d.inventory||[],stockIns:d.stockIns||[],itemSales:d.itemSales||[],expenses:d.expenses||[]};
+  const next={customers:d.customers,records:d.records,inventory:d.inventory||[],stockIns:d.stockIns||[],itemSales:d.itemSales||[],expenses:d.expenses||[],supplierPayments:d.supplierPayments||[],legacyHistory:d.legacyHistory||[],legacyImports:d.legacyImports||[]};
   const validCustomers=next.customers.every(c=>c&&typeof c.id==='string'&&typeof c.name==='string');
   const validRecords=next.records.every(r=>r&&typeof r.id==='string'&&(r.type==='sale'||r.type==='payment')&&typeof r.customerId==='string'&&Number.isFinite(Number(r.amount))&&Number(r.amount)>=0);
   const validInventory=next.inventory.every(x=>x&&typeof x.id==='string'&&typeof x.name==='string'&&Number.isFinite(Number(x.qty||0)));
