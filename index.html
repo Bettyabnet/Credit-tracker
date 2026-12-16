@@ -137,7 +137,7 @@ const amharic={
 function translateAm(text){let out=text;for(const [en,am] of Object.entries(amharic).sort((a,b)=>b[0].length-a[0].length))out=out.split(en).join(am);return out}
 function applyLanguage(){const am=appLanguage==='am';document.documentElement.lang=am?'am':'en';document.body.classList.toggle('amharic',am);
  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=walker.nextNode()){if(!originalTextNodes.has(n))originalTextNodes.set(n,n.nodeValue);const original=originalTextNodes.get(n);n.nodeValue=am?translateAm(original):original}
- document.querySelectorAll('input,textarea,button,[title],[aria-label]').forEach(el=>{for(const attr of ['placeholder','title','aria-label'])if(el.hasAttribute(attr)){const key='langOriginal'+attr;if(!el.dataset[key])el.dataset[key]=el.getAttribute(attr);el.setAttribute(attr,am?translateAm(el.dataset[key]):el.dataset[key])}});
+ document.querySelectorAll('input,textarea,button,[title],[aria-label]').forEach(el=>{for(const attr of ['placeholder','title','aria-label'])if(el.hasAttribute(attr)){const key='data-lang-original-'+attr;if(!el.hasAttribute(key))el.setAttribute(key,el.getAttribute(attr));const original=el.getAttribute(key)||'';el.setAttribute(attr,am?translateAm(original):original)}});
  const toggle=document.getElementById('languageToggle');if(toggle)toggle.textContent=am?'English':'አማርኛ';
 }
 function toggleLanguage(){appLanguage=appLanguage==='am'?'en':'am';localStorage.setItem('texo_language',appLanguage);applyLanguage()}
