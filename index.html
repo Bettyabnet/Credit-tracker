@@ -266,8 +266,12 @@ function recordForm(r={},type='sale'){if(!state.customers.length){closeModal();c
 function customerDetail(id){const c=state.customers.find(x=>x.id===id);if(!c)return;const rs=state.records.filter(r=>r.customerId===id).sort((a,b)=>(b.date||'').localeCompare(a.date||''));openModal(c.name,`<div class="card" style="margin-top:0"><div class="detailline"><span>Phone</span><b>${esc(c.phone||'—')}</b></div><div class="detailline"><span>Reference</span><b>${esc(c.ref||'—')}</b></div><div class="detailline"><span>Outstanding</span><b class="${balance(id)>0?'negative':'positive'}">${money(balance(id))}</b></div><div class="detailline"><span>Notes</span><span>${esc(c.notes||'—')}</span></div></div><div class="split" style="margin:14px 0"><b>Transaction history</b><button class="btn small" id="detailSale">＋ Purchase</button></div><div class="list">${rs.map(recordRow).join('')||empty('No records','No purchases or payments for this customer yet.')}</div><div class="actions" style="margin-top:14px"><button class="btn secondary full" id="detailEdit">Edit customer</button></div>`);$('#detailSale').onclick=()=>{closeModal();recordForm({},'sale')};$('#detailEdit').onclick=()=>{closeModal();customerForm(c)};$('#modalBody').querySelectorAll('[data-edit-record]').forEach(b=>b.onclick=e=>{e.preventDefault();const r=state.records.find(x=>x.id===b.getAttribute('data-edit-record'));if(r){closeModal();recordForm(r,r.type)}});$('#modalBody').querySelectorAll('[data-delete-record]').forEach(b=>b.onclick=e=>{e.preventDefault();deleteTransaction(b.getAttribute('data-delete-record'))})}
 function bindView(){
  // Bind Add textile directly after each render so it does not depend on document-level event delegation.
- const addTextileButton=document.getElementById('addTextileButton');
- if(addTextileButton)addTextileButton.onclick=e=>{e.preventDefault();e.stopPropagation();itemForm()};
+ document.querySelectorAll('#addTextileButton,[data-action="new-item"]').forEach(btn=>{
+  btn.onclick=e=>{e.preventDefault();e.stopPropagation();itemForm()};
+ });
+ document.querySelectorAll('[data-edit-item]').forEach(btn=>{
+  btn.onclick=e=>{e.preventDefault();e.stopPropagation();const it=state.inventory.find(x=>String(x.id)===String(btn.getAttribute('data-edit-item')));if(it)itemForm(it)};
+ });
  // Bind customer and transaction actions directly after every screen render.
  document.querySelectorAll('[data-detail-customer]').forEach(btn=>btn.onclick=e=>{e.preventDefault();e.stopPropagation();customerDetail(btn.getAttribute('data-detail-customer'))});
  document.querySelectorAll('[data-edit-customer]').forEach(btn=>btn.onclick=e=>{e.preventDefault();e.stopPropagation();const c=state.customers.find(x=>x.id===btn.getAttribute('data-edit-customer'));if(c)customerForm(c)});
