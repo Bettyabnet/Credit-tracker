@@ -467,7 +467,7 @@ async function texoCloudPull(){
 function texoCloudPolling(){if(texoCloudPoll)clearInterval(texoCloudPoll);texoCloudPoll=setInterval(()=>{if(document.visibilityState==='visible')texoCloudPull()},15000)}
 async function texoCloudStart(){
  try{
-  await texoCloudEnsureUser();texoCloudStatus('Creating your private TEXO workspace…');
+  if(!await texoCloudEnsureUser())return;texoCloudStatus('Creating your private TEXO workspace…');
   const {data,error}=await texoCloudClient.rpc('texo_create_workspace_pair_code');if(error)throw error;
   const row=Array.isArray(data)?data[0]:data;if(!row?.workspace_id||!row?.pair_code)throw new Error('The pairing service returned an incomplete response.');
   texoCloudWorkspace=row.workspace_id;localStorage.setItem(TEXO_CLOUD_WORKSPACE,texoCloudWorkspace);
@@ -496,7 +496,7 @@ async function texoCloudJoin(){
 }
 async function texoCloudManual(){
  try{
-  await texoCloudEnsureUser();if(!texoCloudWorkspace)texoCloudWorkspace=localStorage.getItem(TEXO_CLOUD_WORKSPACE);
+  if(!await texoCloudEnsureUser())return;if(!texoCloudWorkspace)texoCloudWorkspace=localStorage.getItem(TEXO_CLOUD_WORKSPACE);
   if(!texoCloudWorkspace){texoCloudStatus('Start a workspace or join with a pairing code first.');return}
   if(texoCloudDirty)await texoCloudPush();else await texoCloudPull();
  }catch(e){texoCloudStatus(e.message||'Sync could not start.')}
