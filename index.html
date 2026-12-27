@@ -99,6 +99,7 @@ body{background:radial-gradient(ellipse at 12% 0%,#e3f3fb 0,transparent 34%),var
 </div></nav>
 <div class="modal" id="modal"><div class="sheet"><div class="sheethead"><h2 id="modalTitle">Add</h2><button class="close" id="closeModal">×</button></div><div id="modalBody"></div></div></div>
 <input type="file" id="importFile" accept=".json,application/json" class="hide">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (()=>{
 'use strict';
@@ -143,7 +144,7 @@ function applyLanguage(){const am=appLanguage==='am';document.documentElement.la
 function toggleLanguage(){appLanguage=appLanguage==='am'?'en':'am';localStorage.setItem('texo_language',appLanguage);applyLanguage()}
 
 function load(){try{let raw=localStorage.getItem(KEY);const legacyRaw=localStorage.getItem(LEGACY_KEY);if(legacyRaw){const legacy=JSON.parse(legacyRaw);const looksLikeTexo=legacy&&typeof legacy==='object'&&(Array.isArray(legacy.inventory)||Array.isArray(legacy.stockIns)||Array.isArray(legacy.itemSales)||Array.isArray(legacy.expenses)||Array.isArray(legacy.supplierPayments));const current=raw?JSON.parse(raw):null;const currentHasData=current&&['inventory','stockIns','itemSales','expenses','supplierPayments','customers','records'].some(k=>Array.isArray(current[k])&&current[k].length>0);const legacyHasData=looksLikeTexo&&['inventory','stockIns','itemSales','expenses','supplierPayments'].some(k=>Array.isArray(legacy[k])&&legacy[k].length>0);if(legacyHasData&&!currentHasData){raw=legacyRaw;localStorage.setItem(KEY,legacyRaw)}}const d=JSON.parse(raw||'{}');state={customers:Array.isArray(d.customers)?d.customers:[],records:Array.isArray(d.records)?d.records:[],inventory:Array.isArray(d.inventory)?d.inventory:[],stockIns:Array.isArray(d.stockIns)?d.stockIns:[],itemSales:Array.isArray(d.itemSales)?d.itemSales:[],expenses:Array.isArray(d.expenses)?d.expenses:[],supplierPayments:Array.isArray(d.supplierPayments)?d.supplierPayments:[],legacyHistory:Array.isArray(d.legacyHistory)?d.legacyHistory:[],legacyImports:Array.isArray(d.legacyImports)?d.legacyImports:[]}}catch(e){console.error('TEXO data load failed:',e);state={customers:[],records:[],inventory:[],stockIns:[],itemSales:[],expenses:[],supplierPayments:[],legacyHistory:[],legacyImports:[]}}}
-function save(){localStorage.setItem(KEY,JSON.stringify(state));}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));localStorage.setItem('texo_cloud_local_modified_at',new Date().toISOString());queueTexoCloudPush();}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function balance(id){return state.records.filter(r=>r.customerId===id).reduce((s,r)=>s+(r.type==='sale'?Number(r.amount): -Number(r.amount)),0)}
 function totals(){let sales=0,payments=0;state.records.forEach(r=>r.type==='sale'?sales+=Number(r.amount):payments+=Number(r.amount));return{sales,payments,due:sales-payments}}
@@ -267,7 +268,7 @@ function reports(){const d=reportData(),t=invStats();return `<div class="section
 <div class="card"><h3 style="margin-top:0">Download this report</h3><p class="notice">PDF is ready to print or save. CSV opens in spreadsheet apps such as Excel.</p><div class="actions"><button class="btn" data-report-pdf>Download PDF report</button><button class="btn secondary" data-export-csv>Download CSV report</button></div></div>
 <div class="card"><h3 style="margin-top:0">Customer credit report</h3><div class="grid"><div class="stat"><div class="label">Credit purchases</div><strong>${money(totals().sales)}</strong></div><div class="stat"><div class="label">Payments received</div><strong class="positive">${money(totals().payments)}</strong></div><div class="stat"><div class="label">Outstanding credit</div><strong class="negative">${money(totals().due)}</strong></div><div class="stat"><div class="label">Customers</div><strong>${state.customers.length}</strong></div></div><h3>Customers with outstanding balances</h3>${state.customers.filter(c=>balance(c.id)>0).sort((a,b)=>balance(b.id)-balance(a.id)).map(c=>`<div class="detailline"><span>${esc(c.name)}</span><b class="negative">${money(balance(c.id))}</b></div>`).join('')||empty('All clear','No customers currently have an outstanding balance.')}<div class="actions"><button class="btn secondary" data-go="customers">Manage customers</button><button class="btn secondary" data-go="records">View credit transactions</button></div></div><div class="card"><h3 style="margin-top:0">Current inventory (all dates)</h3><div class="detailline"><span>Textile types</span><b>${state.inventory.length}</b></div><div class="detailline"><span>Remaining fabric</span><b>${t.qty.toFixed(1)} m</b></div><div class="detailline"><span>Stock value</span><b>${money(t.stockValue)}</b></div></div>
 <p class="notice">Net profit is a management estimate: sales revenue minus weighted-average cost of fabric sold and recorded expenses in the selected period. Current stock figures show today's inventory, not historical stock on the report dates.</p>`}
-function backup(){return `<div class="section-head"><h2>Backup & restore</h2></div><div class="card"><h3 style="margin-top:0">Quick guide</h3><p class="notice"><b>1. Add textile:</b> create each fabric type. <b>2. Receive stock:</b> enter roll lengths and purchase cost per metre. <b>3. Record sale:</b> choose the fabric, enter metres or roll lengths and selling price. <b>4. Add expense:</b> record business costs. <b>5. Reports:</b> choose dates and download PDF or CSV. <b>6. Backup:</b> save a copy and restore it when moving devices.</p></div><div class="card"><h3 style="margin-top:0">Protect your records</h3><p class="notice">Your information is saved in this browser on this device. Export a backup regularly, especially before changing phones, clearing browser data or reinstalling the app.</p><div class="actions"><button class="btn" data-backup>Download backup</button><button class="btn secondary" data-import>Import backup (JSON)</button></div></div><div class="card"><h3 style="margin-top:0">Your data summary</h3><div class="detailline"><span>Customers</span><b>${state.customers.length}</b></div><div class="detailline"><span>Credit purchases</span><b>${state.records.filter(r=>r.type==="sale").length}</b></div><div class="detailline"><span>Customer payments</span><b>${state.records.filter(r=>r.type==="payment").length}</b></div><div class="detailline"><span>Outstanding credit</span><b>${money(totals().due)}</b></div><div class="detailline"><span>Inventory items</span><b>${state.inventory.length}</b></div><div class="detailline"><span>Textile sales</span><b>${state.itemSales.length}</b></div><div class="detailline"><span>Expenses</span><b>${state.expenses.length}</b></div><div class="detailline"><span>Last saved</span><b>${localStorage.getItem(KEY)?'Saved on this device':'No saved data yet'}</b></div></div><div class="card"><h3 style="margin-top:0">Important</h3><p class="notice">This application stores data in this browser on this device. Customer details, credit purchases and payments are now active parts of TEXO alongside inventory, textile sales and expenses. All records are included in your TEXO backup.</p></div>`}
+function backup(){return `<div class="section-head"><h2>Backup & restore</h2></div><div class="card" id="texo-cloud-card"><h3 style="margin-top:0">Automatic cloud sync</h3><p class="notice">Pair your iPhones with a one-time code. Changes sync automatically when both devices have internet. Your local records stay on this phone when disconnected.</p><div class="field"><label>Supabase publishable key</label><input id="texo-cloud-key" type="password" autocomplete="off" placeholder="sb_publishable_…" spellcheck="false"></div><div class="actions" style="margin-top:10px"><button class="btn" id="texo-cloud-start" type="button">Start this phone's workspace</button></div><div id="texo-cloud-pair-result" style="font-size:28px;font-weight:800;letter-spacing:7px;text-align:center;padding:12px;min-height:54px"></div><div class="field"><label>Enter the six-digit code from your other phone</label><input id="texo-cloud-pair-code" inputmode="numeric" maxlength="6" placeholder="000000"></div><div class="actions" style="margin-top:10px"><button class="btn secondary" id="texo-cloud-join" type="button">Join existing workspace</button><button class="btn secondary" id="texo-cloud-sync" type="button">Sync now</button><button class="btn danger" id="texo-cloud-disconnect" type="button">Disconnect this phone</button></div><p id="texo-cloud-status" class="notice" role="status" aria-live="polite">Not connected yet.</p></div><div class="card"><h3 style="margin-top:0">Quick guide</h3><p class="notice"><b>1. Add textile:</b> create each fabric type. <b>2. Receive stock:</b> enter roll lengths and purchase cost per metre. <b>3. Record sale:</b> choose the fabric, enter metres or roll lengths and selling price. <b>4. Add expense:</b> record business costs. <b>5. Reports:</b> choose dates and download PDF or CSV. <b>6. Backup:</b> save a copy and restore it when moving devices.</p></div><div class="card"><h3 style="margin-top:0">Protect your records</h3><p class="notice">Your information is saved in this browser on this device. Export a backup regularly, especially before changing phones, clearing browser data or reinstalling the app.</p><div class="actions"><button class="btn" data-backup>Download backup</button><button class="btn secondary" data-import>Import backup (JSON)</button></div></div><div class="card"><h3 style="margin-top:0">Your data summary</h3><div class="detailline"><span>Customers</span><b>${state.customers.length}</b></div><div class="detailline"><span>Credit purchases</span><b>${state.records.filter(r=>r.type==="sale").length}</b></div><div class="detailline"><span>Customer payments</span><b>${state.records.filter(r=>r.type==="payment").length}</b></div><div class="detailline"><span>Outstanding credit</span><b>${money(totals().due)}</b></div><div class="detailline"><span>Inventory items</span><b>${state.inventory.length}</b></div><div class="detailline"><span>Textile sales</span><b>${state.itemSales.length}</b></div><div class="detailline"><span>Expenses</span><b>${state.expenses.length}</b></div><div class="detailline"><span>Last saved</span><b>${localStorage.getItem(KEY)?'Saved on this device':'No saved data yet'}</b></div></div><div class="card"><h3 style="margin-top:0">Important</h3><p class="notice">This application stores data in this browser on this device. Customer details, credit purchases and payments are now active parts of TEXO alongside inventory, textile sales and expenses. All records are included in your TEXO backup.</p></div>`}
 function openModal(title,body){$('#modalTitle').textContent=title;$('#modalBody').innerHTML=body;$('#modal').classList.add('show');applyLanguage()}
 function closeModal(){$('#modal').classList.remove('show');editing=null}
 function customerOptions(selected=''){return state.customers.map(c=>`<option value="${c.id}" ${c.id===selected?'selected':''}>${esc(c.name)}</option>`).join('')}
@@ -275,6 +276,7 @@ function customerForm(c={}){openModal(c.id?'Edit customer':'Add customer',`<form
 function recordForm(r={},type='sale'){if(!state.customers.length){closeModal();customerForm();alert('Please add a customer first.');return}const isSale=type==='sale';openModal(r.id?'Edit transaction':isSale?'Record credit purchase':'Record payment',`<form id="recordForm"><div class="formgrid"><div class="field fullrow"><label>Customer *</label><select name="customerId" required><option value="">Choose customer</option>${customerOptions(r.customerId||'')}</select></div>${isSale?`<div class="field"><label>Fabric / item type *</label><input name="fabric" required value="${esc(r.fabric||'')}" placeholder="e.g. Cotton fabric"></div><div class="field"><label>Number of rolls</label><input name="rolls" type="number" min="0" step="0.01" value="${esc(r.rolls||'')}"></div><div class="field"><label>Selling price per roll (ETB)</label><input name="price" type="number" min="0" step="0.01" value="${esc(r.price||'')}"></div><div class="field"><label>Total amount (ETB) *</label><input name="amount" type="number" min="0.01" step="0.01" required value="${esc(r.amount||'')}"></div>`:`<div class="field fullrow"><label>Payment amount (ETB) *</label><input name="amount" type="number" min="0.01" step="0.01" required value="${esc(r.amount||'')}"></div>`}<div class="field"><label>Date *</label><input name="date" type="date" required value="${esc(r.date||today())}"></div><div class="field"><label>Method</label><select name="method"><option ${r.method==='Cash'?'selected':''}>Cash</option><option ${r.method==='Bank transfer'?'selected':''}>Bank transfer</option><option ${r.method==='Telebirr'?'selected':''}>Telebirr</option><option ${r.method==='Other'?'selected':''}>Other</option></select></div><div class="field fullrow"><label>Notes</label><textarea name="notes" placeholder="Optional notes">${esc(r.notes||'')}</textarea></div></div><p class="notice">${isSale?'This amount is added to the customer’s outstanding balance.':'This amount is deducted from the customer’s outstanding balance.'}</p><div class="actions"><button class="btn full" type="submit">Save ${isSale?'purchase':'payment'}</button>${r.id?`<button class="btn danger full" type="button" id="deleteRecord">Delete transaction</button>`:''}</div></form>`);const form=$('#recordForm');if(isSale){const rolls=form.elements.rolls,price=form.elements.price,amount=form.elements.amount;function calc(){if(rolls.value&&price.value)amount.value=(Number(rolls.value)*Number(price.value)).toFixed(1)}rolls.addEventListener('input',calc);price.addEventListener('input',calc)}form.onsubmit=e=>{e.preventDefault();const f=new FormData(form),obj={...(r||{}),id:r.id||uid(),type,customerId:f.get('customerId'),fabric:isSale?f.get('fabric').trim():'',rolls:isSale?Number(f.get('rolls')||0):0,price:isSale?Number(f.get('price')||0):0,amount:Number(f.get('amount')),date:f.get('date'),method:f.get('method'),notes:f.get('notes').trim()};if(!obj.customerId||obj.amount<=0)return alert('Please enter a customer and a valid amount.');if(r.id)state.records=state.records.map(x=>x.id===r.id?obj:x);else state.records.push(obj);save();closeModal();render()};if(r.id)$('#deleteRecord').onclick=()=>{if(confirm('Delete this transaction? The customer balance will be recalculated.')){state.records=state.records.filter(x=>x.id!==r.id);save();closeModal();render()}}}
 function customerDetail(id){const c=state.customers.find(x=>x.id===id);if(!c)return;const rs=state.records.filter(r=>r.customerId===id).sort((a,b)=>(b.date||'').localeCompare(a.date||''));openModal(c.name,`<div class="card" style="margin-top:0"><div class="detailline"><span>Phone</span><b>${esc(c.phone||'—')}</b></div><div class="detailline"><span>Reference</span><b>${esc(c.ref||'—')}</b></div><div class="detailline"><span>Outstanding</span><b class="${balance(id)>0?'negative':'positive'}">${money(balance(id))}</b></div><div class="detailline"><span>Notes</span><span>${esc(c.notes||'—')}</span></div></div><div class="split" style="margin:14px 0"><b>Transaction history</b><button class="btn small" id="detailSale">＋ Purchase</button></div><div class="list">${rs.map(recordRow).join('')||empty('No records','No purchases or payments for this customer yet.')}</div><div class="actions" style="margin-top:14px"><button class="btn secondary full" id="detailEdit">Edit customer</button></div>`);$('#detailSale').onclick=()=>{closeModal();recordForm({},'sale')};$('#detailEdit').onclick=()=>{closeModal();customerForm(c)};$('#modalBody').querySelectorAll('[data-edit-record]').forEach(b=>b.onclick=e=>{e.preventDefault();const r=state.records.find(x=>x.id===b.getAttribute('data-edit-record'));if(r){closeModal();recordForm(r,r.type)}});$('#modalBody').querySelectorAll('[data-delete-record]').forEach(b=>b.onclick=e=>{e.preventDefault();deleteTransaction(b.getAttribute('data-delete-record'))})}
 function bindView(){
+ if(page==='backup')initTexoCloudUI();
  // Bind Add textile directly after each render so it does not depend on document-level event delegation.
  document.querySelectorAll('#addTextileButton,[data-action="new-item"]').forEach(btn=>{
   btn.onclick=e=>{e.preventDefault();e.stopPropagation();itemForm()};
@@ -386,6 +388,136 @@ function downloadPDFReport(){
  const ct=totals();
  const html='<!doctype html><html><head><meta charset="utf-8"><title>Textile business report</title><style>body{font:14px Arial,sans-serif;color:#30251f;padding:28px}h1{color:#5a3929}h2{margin-top:28px;color:#5a3929}p{color:#66584e}.summary{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.tile{border:1px solid #ddd;padding:12px;border-radius:8px}table{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px}th,td{border:1px solid #ddd;padding:7px;text-align:left}th{background:#f2e6d9}.total{font-weight:bold}@media print{body{padding:0}.no-print{display:none}}</style></head><body><h1>Textile Business Report</h1><p>Report period: '+safe(reportFrom)+' to '+safe(reportTo)+'</p><div class="summary"><div class="tile">Sales revenue<br><b>'+fmt(d.revenue)+'</b></div><div class="tile">Cost of goods sold<br><b>'+fmt(d.cost)+'</b></div><div class="tile">Gross profit<br><b>'+fmt(d.profit)+'</b></div><div class="tile">Expenses<br><b>'+fmt(d.expenseTotal)+'</b></div><div class="tile">Net profit<br><b>'+fmt(d.netProfit)+'</b></div><div class="tile">Metres sold<br><b>'+d.meters.toFixed(1)+' m</b></div></div><h2>Sales details</h2><table><thead><tr><th>Date</th><th>Textile</th><th>Buyer</th><th>Metres</th><th>Price / m</th><th>Total</th><th>Profit</th></tr></thead><tbody>'+(salesRows||'<tr><td colspan="7">No sales in this date range.</td></tr>')+'</tbody></table><h2>Expense details</h2><table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th></tr></thead><tbody>'+(expenseRows||'<tr><td colspan="4">No expenses in this date range.</td></tr>')+'</tbody></table><h2>Customer credit summary</h2><div class="summary"><div class="tile">Credit purchases<br><b>'+fmt(ct.sales)+'</b></div><div class="tile">Payments received<br><b>'+fmt(ct.payments)+'</b></div><div class="tile">Outstanding credit<br><b>'+fmt(ct.due)+'</b></div><div class="tile">Customers<br><b>'+state.customers.length+'</b></div></div><h2>Credit transactions in report period</h2><table><thead><tr><th>Date</th><th>Type</th><th>Customer</th><th>Details</th><th>Amount</th></tr></thead><tbody>'+(creditRows||'<tr><td colspan="5">No credit transactions in this date range.</td></tr>')+'</tbody></table><h2>Customers with outstanding balances</h2><table><thead><tr><th>Customer</th><th>Phone</th><th>Balance due</th></tr></thead><tbody>'+(owingRows||'<tr><td colspan="3">No outstanding balances.</td></tr>')+'</tbody></table><p>Prepared by TEXO. Net profit is an estimate based on the entries saved in this app.</p><button class="no-print" onclick="window.print()">Print / Save as PDF</button><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>';
  const w=window.open('','_blank');if(!w){alert('Please allow pop-ups for this app, then tap Download PDF report again.');return}w.document.open();w.document.write(html);w.document.close();
+}
+
+
+/* TEXO cloud sync: separate workspace and snapshot tables from Fabric Shop Tracker. */
+const TEXO_CLOUD_URL='https://leofxqxunajzcmsnuezt.supabase.co';
+const TEXO_CLOUD_KEY='texo_supabase_publishable_key';
+const TEXO_CLOUD_WORKSPACE='texo_cloud_workspace_id';
+let texoCloudClient=null,texoCloudClientKey='',texoCloudUser=null,texoCloudWorkspace=null,texoCloudBusy=false,texoCloudApplying=false,texoCloudDirty=false,texoCloudTimer=null,texoCloudPoll=null,texoCloudUpdatedAt=null;
+function texoCloudStatus(s){const e=document.getElementById('texo-cloud-status');if(e)e.textContent=s}
+function texoCloudReady(){
+ const input=document.getElementById('texo-cloud-key'),key=(input&&input.value.trim())||localStorage.getItem(TEXO_CLOUD_KEY)||'';
+ if(!key){texoCloudStatus('Paste your Supabase publishable key to connect.');return false}
+ if(!key.startsWith('sb_publishable_')){texoCloudStatus('Use the Supabase sb_publishable_ key.');return false}
+ if(!window.supabase?.createClient){texoCloudStatus('Supabase library did not load. Reload with internet access.');return false}
+ localStorage.setItem(TEXO_CLOUD_KEY,key);
+ if(!texoCloudClient||texoCloudClientKey!==key){texoCloudClient=window.supabase.createClient(TEXO_CLOUD_URL,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});texoCloudClientKey=key}
+ return true;
+}
+function texoCloudSnapshot(){return {app:'TEXO',version:1,state:JSON.parse(JSON.stringify(state)),language:appLanguage}}
+function texoCloudApply(payload){
+ if(!payload||payload.app!=='TEXO'||!payload.state||typeof payload.state!=='object')throw new Error('The cloud backup is not a valid TEXO snapshot.');
+ const s=payload.state,arrays=['customers','records','inventory','stockIns','itemSales','expenses','supplierPayments','legacyHistory','legacyImports'];
+ for(const k of arrays)if(s[k]!==undefined&&!Array.isArray(s[k]))throw new Error('Cloud data check failed: '+k);
+ const next={customers:s.customers||[],records:s.records||[],inventory:s.inventory||[],stockIns:s.stockIns||[],itemSales:s.itemSales||[],expenses:s.expenses||[],supplierPayments:s.supplierPayments||[],legacyHistory:s.legacyHistory||[],legacyImports:s.legacyImports||[]};
+ const valid=next.customers.every(x=>x&&typeof x.id==='string')&&next.records.every(x=>x&&typeof x.id==='string')&&next.inventory.every(x=>x&&typeof x.id==='string')&&next.stockIns.every(x=>x&&typeof x.id==='string')&&next.itemSales.every(x=>x&&typeof x.id==='string')&&next.expenses.every(x=>x&&typeof x.id==='string');
+ if(!valid)throw new Error('Cloud snapshot failed record validation.');
+ texoCloudApplying=true;
+ try{state=next;localStorage.setItem(KEY,JSON.stringify(state));localStorage.setItem('texo_cloud_local_modified_at',new Date().toISOString());if(payload.language==='en'||payload.language==='am'){appLanguage=payload.language;localStorage.setItem('texo_language',appLanguage)}render();applyLanguage()}
+ finally{texoCloudApplying=false}
+}
+async function texoCloudEnsureUser(){
+ if(!texoCloudReady())return false;
+ const {data,error}=await texoCloudClient.auth.getSession();if(error)throw error;
+ if(data.session){texoCloudUser=data.session.user;return true}
+ texoCloudStatus('Connecting this phone securely…');
+ const r=await texoCloudClient.auth.signInAnonymously();if(r.error)throw r.error;
+ texoCloudUser=r.data.user;return true;
+}
+async function texoCloudPush(){
+ if(!texoCloudClient||!texoCloudUser||!texoCloudWorkspace||texoCloudBusy)return;
+ texoCloudBusy=true;
+ try{
+  const stamp=new Date().toISOString(),payload=texoCloudSnapshot();
+  const {data,error}=await texoCloudClient.from('texo_cloud_snapshots').upsert({workspace_id:texoCloudWorkspace,payload,updated_at:stamp,updated_by:texoCloudUser.id},{onConflict:'workspace_id'}).select('updated_at').single();
+  if(error)throw error;
+  texoCloudUpdatedAt=data.updated_at;texoCloudDirty=false;localStorage.setItem('texo_cloud_local_modified_at',data.updated_at);
+  texoCloudStatus('Connected · Last synced '+new Date(data.updated_at).toLocaleTimeString());
+ }catch(e){texoCloudDirty=true;texoCloudStatus('Sync waiting: '+(e.message||'Check your internet connection.'))}
+ finally{texoCloudBusy=false}
+}
+function queueTexoCloudPush(){
+ if(texoCloudApplying||!texoCloudWorkspace||!texoCloudUser)return;
+ texoCloudDirty=true;clearTimeout(texoCloudTimer);texoCloudTimer=setTimeout(texoCloudPush,900);
+}
+async function texoCloudPull(){
+ if(!texoCloudClient||!texoCloudUser||!texoCloudWorkspace||texoCloudBusy)return;
+ texoCloudBusy=true;
+ try{
+  const {data,error}=await texoCloudClient.from('texo_cloud_snapshots').select('payload,updated_at').eq('workspace_id',texoCloudWorkspace).maybeSingle();
+  if(error)throw error;
+  if(!data){texoCloudStatus('Workspace is ready; waiting for its first backup.');return}
+  const remoteTime=new Date(data.updated_at).getTime(),localTime=new Date(localStorage.getItem('texo_cloud_local_modified_at')||0).getTime();
+  if(texoCloudDirty||localTime>remoteTime){texoCloudBusy=false;await texoCloudPush();return}
+  if(!texoCloudUpdatedAt||remoteTime>new Date(texoCloudUpdatedAt).getTime()){texoCloudApply(data.payload);texoCloudUpdatedAt=data.updated_at}
+  texoCloudStatus('Connected · Last synced '+new Date(data.updated_at).toLocaleTimeString());
+ }catch(e){texoCloudStatus('Cloud sync error: '+(e.message||'Please try again.'))}
+ finally{texoCloudBusy=false}
+}
+function texoCloudPolling(){if(texoCloudPoll)clearInterval(texoCloudPoll);texoCloudPoll=setInterval(()=>{if(document.visibilityState==='visible')texoCloudPull()},15000)}
+async function texoCloudStart(){
+ try{
+  await texoCloudEnsureUser();texoCloudStatus('Creating your private TEXO workspace…');
+  const {data,error}=await texoCloudClient.rpc('texo_create_workspace_pair_code');if(error)throw error;
+  const row=Array.isArray(data)?data[0]:data;if(!row?.workspace_id||!row?.pair_code)throw new Error('The pairing service returned an incomplete response.');
+  texoCloudWorkspace=row.workspace_id;localStorage.setItem(TEXO_CLOUD_WORKSPACE,texoCloudWorkspace);
+  texoCloudDirty=true;await texoCloudPush();
+  const code=document.getElementById('texo-cloud-pair-result');if(code)code.textContent=row.pair_code;
+  texoCloudStatus('Workspace created. Enter this code on your second phone within 10 minutes.');texoCloudPolling();
+ }catch(e){texoCloudStatus(e.message||'Could not create workspace.')}
+}
+async function texoCloudJoin(){
+ try{
+  const code=(document.getElementById('texo-cloud-pair-code')?.value||'').trim();
+  if(!/^[0-9]{6}$/.test(code)){texoCloudStatus('Enter the six-digit pairing code.');return}
+  await texoCloudEnsureUser();texoCloudStatus('Checking pairing code…');
+  const {data:workspace,error}=await texoCloudClient.rpc('texo_join_workspace_pair_code',{p_code:code});if(error)throw error;
+  if(!workspace)throw new Error('The pairing service did not return a workspace.');
+  const {data:record,error:readError}=await texoCloudClient.from('texo_cloud_snapshots').select('payload,updated_at').eq('workspace_id',workspace).maybeSingle();
+  if(readError)throw readError;if(!record)throw new Error('The first phone has not uploaded its TEXO data yet.');
+  const hasLocal=[state.customers,state.records,state.inventory,state.stockIns,state.itemSales,state.expenses].some(a=>a.length>0);
+  const msg=hasLocal?'This phone already has saved records. TEXO will keep a local safety copy, then load the first phone’s cloud records. Continue?':'Load the first phone’s TEXO records onto this phone?';
+  if(!confirm(msg)){texoCloudStatus('Pairing cancelled. Your local records were not changed.');return}
+  localStorage.setItem('texo_cloud_prejoin_backup_'+Date.now(),JSON.stringify(state));
+  texoCloudWorkspace=workspace;localStorage.setItem(TEXO_CLOUD_WORKSPACE,workspace);
+  texoCloudApply(record.payload);texoCloudUpdatedAt=record.updated_at;texoCloudDirty=false;
+  texoCloudStatus('This phone is paired and synced.');texoCloudPolling();
+ }catch(e){texoCloudStatus(e.message||'Could not join workspace.')}
+}
+async function texoCloudManual(){
+ try{
+  await texoCloudEnsureUser();if(!texoCloudWorkspace)texoCloudWorkspace=localStorage.getItem(TEXO_CLOUD_WORKSPACE);
+  if(!texoCloudWorkspace){texoCloudStatus('Start a workspace or join with a pairing code first.');return}
+  if(texoCloudDirty)await texoCloudPush();else await texoCloudPull();
+ }catch(e){texoCloudStatus(e.message||'Sync could not start.')}
+}
+async function initTexoCloudUI(){
+ const key=document.getElementById('texo-cloud-key');if(!key)return;
+ key.value=localStorage.getItem(TEXO_CLOUD_KEY)||'';
+ document.getElementById('texo-cloud-start').onclick=texoCloudStart;
+ document.getElementById('texo-cloud-join').onclick=texoCloudJoin;
+ document.getElementById('texo-cloud-sync').onclick=texoCloudManual;
+ document.getElementById('texo-cloud-disconnect').onclick=async()=>{
+  if(!confirm('Disconnect cloud sync on this phone? Local records will stay on this phone.'))return;
+  if(texoCloudPoll)clearInterval(texoCloudPoll);clearTimeout(texoCloudTimer);
+  texoCloudUser=null;texoCloudWorkspace=null;texoCloudUpdatedAt=null;texoCloudDirty=false;
+  localStorage.removeItem(TEXO_CLOUD_WORKSPACE);
+  if(texoCloudClient){const {error}=await texoCloudClient.auth.signOut();if(error){texoCloudStatus(error.message);return}}
+  texoCloudStatus('Disconnected. Your local TEXO records are safe on this phone.');
+ };
+ key.addEventListener('change',()=>{localStorage.setItem(TEXO_CLOUD_KEY,key.value.trim());texoCloudClient=null;texoCloudClientKey='';texoCloudStatus('Publishable key saved. Start or join a workspace.')});
+ if(texoCloudReady()){
+  const {data,error}=await texoCloudClient.auth.getSession();
+  if(error)texoCloudStatus(error.message);
+  else if(data.session){
+   texoCloudUser=data.session.user;texoCloudWorkspace=localStorage.getItem(TEXO_CLOUD_WORKSPACE);
+   if(texoCloudWorkspace){texoCloudStatus('Reconnecting to your TEXO workspace…');texoCloudPolling();await texoCloudPull()}
+   else texoCloudStatus('Key saved. Start a workspace or join with a code.');
+  }else texoCloudStatus('Key saved. Start a workspace or join with a code.');
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&texoCloudUser&&texoCloudWorkspace)texoCloudPull()});
 }
 
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(err=>console.warn('TEXO offline setup:',err)));}
