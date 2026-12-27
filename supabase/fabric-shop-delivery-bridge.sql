@@ -23,6 +23,7 @@ declare
   v_notes text;
   v_qty numeric;
   v_cost numeric;
+  v_unit text;
   v_old_qty numeric;
   v_old_cost numeric;
   v_item_id text;
@@ -52,6 +53,7 @@ begin
                     nullif(p_delivery->>'meters','')::numeric,
                     (coalesce(nullif(p_delivery->>'rolls','')::numeric,0) *
                      coalesce(nullif(p_delivery->>'per','')::numeric,0)));
+  v_unit := case lower(coalesce(p_delivery->>'unit','meter')) when 'kg' then 'kg' when 'piece' then 'other' else 'meter' end;
   v_cost := coalesce(nullif(p_delivery->>'price','')::numeric,
                      nullif(p_delivery->>'purchasePrice','')::numeric,
                      nullif(p_delivery->>'costPrice','')::numeric, 0);
@@ -89,7 +91,8 @@ begin
 
   for v_item in select value from jsonb_array_elements(v_inventory)
   loop
-    if lower(btrim(coalesce(v_item->>'name',''))) = lower(v_name) then
+    if lower(btrim(coalesce(v_item->>'name',''))) = lower(v_name)
+       and coalesce(v_item->>'unit','meter') = v_unit then
       v_found := true;
       v_item_id := v_item->>'id';
       v_old_qty := coalesce(nullif(v_item->>'qty','')::numeric,0);
@@ -100,9 +103,6 @@ begin
         to_jsonb(case when v_old_qty + v_qty > 0
           then ((v_old_qty*v_old_cost)+(v_qty*v_cost))/(v_old_qty+v_qty)
           else v_cost end),true);
-      if coalesce(v_item->>'unit','meter') = 'meter' then
-        v_item := jsonb_set(v_item,'{unit}','"meter"'::jsonb,true);
-      end if;
     end if;
     v_new_inventory := v_new_inventory || jsonb_build_array(v_item);
   end loop;
@@ -113,7 +113,7 @@ begin
       v_item_id := 'fabric-shop-' || md5(v_delivery_id);
     end if;
     v_item := jsonb_build_object(
-      'id',v_item_id,'name',v_name,'unit','meter','qty',v_qty,
+      'id',v_item_id,'name',v_name,'unit',v_unit,'qty',v_qty,
       'avgCost',v_cost,'purchasePrice',v_cost,'sellPrice',0
     );
     v_new_inventory := v_new_inventory || jsonb_build_array(v_item);
@@ -121,8 +121,8 @@ begin
 
   v_stock_ins := v_stock_ins || jsonb_build_array(jsonb_build_object(
     'id','fabric-delivery-' || md5(v_delivery_id),
-    'itemId',v_item_id,'itemName',v_name,'qty',v_qty,'meters',v_qty,
-    'unit','meter','cost',v_cost,'date',v_date,
+    'itemId',v_item_id,'itemName',v_name,'qty',v_qty,'meters',case when v_unit='meter' then v_qty else 0 end,
+    'unit',v_unit,'cost',v_cost,'date',v_date,
     'supplier','Fabric Shop Tracker',
     'notes',v_notes,'source','fabric-shop-tracker',
     'sourceDeliveryId',v_delivery_id
