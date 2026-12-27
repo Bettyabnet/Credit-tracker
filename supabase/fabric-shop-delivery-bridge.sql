@@ -150,3 +150,39 @@ $$;
 
 revoke all on function public.texo_receive_fabric_delivery(uuid,jsonb) from public;
 grant execute on function public.texo_receive_fabric_delivery(uuid,jsonb) to authenticated;
+
+
+-- Generate an additional one-time pairing code for an existing TEXO workspace.
+-- This lets another app (such as Fabric Shop Tracker) join without replacing
+-- the workspace already used by the user's two TEXO devices.
+create or replace function public.texo_create_additional_pair_code(p_workspace_id uuid)
+returns text
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_code text;
+begin
+  if auth.uid() is null then raise exception 'Sign-in required'; end if;
+  if not exists (
+    select 1 from public.texo_workspace_members
+    where workspace_id = p_workspace_id and user_id = auth.uid()
+  ) then raise exception 'You are not a member of this TEXO workspace'; end if;
+
+  loop
+    v_code := lpad((floor(random() * 1000000))::bigint::text, 6, '0');
+    begin
+      insert into public.texo_pair_codes(code_hash, workspace_id, expires_at)
+      values (encode(extensions.digest(v_code, 'sha256'), 'hex'), p_workspace_id, now() + interval '10 minutes');
+      exit;
+    exception when unique_violation then
+      -- Retry if the generated code has already been used or is still present.
+    end;
+  end loop;
+  return v_code;
+end;
+$$;
+
+revoke all on function public.texo_create_additional_pair_code(uuid) from public;
+grant execute on function public.texo_create_additional_pair_code(uuid) to authenticated;
