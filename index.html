@@ -401,9 +401,9 @@ function texoCloudStatus(s){const e=document.getElementById('texo-cloud-status')
 function texoCloudReady(){
  const input=document.getElementById('texo-cloud-key'),urlInput=document.getElementById('texo-cloud-url');
  const key=(input&&input.value.trim())||localStorage.getItem(TEXO_CLOUD_KEY)||localStorage.getItem('fs_supabase_publishable_key')||'';
- const url=((urlInput&&urlInput.value.trim())||localStorage.getItem(TEXO_CLOUD_URL_KEY)||TEXO_CLOUD_URL).replace(/\\/$/,'');
+ const rawUrl=(urlInput&&urlInput.value.trim())||localStorage.getItem(TEXO_CLOUD_URL_KEY)||TEXO_CLOUD_URL;const url=rawUrl.endsWith('/')?rawUrl.slice(0,-1):rawUrl;
  if(!key){texoCloudStatus('Paste your Supabase publishable key to connect.');return false}
- if(!/^https:\/\/[a-z0-9-]+\\.supabase\\.co$/i.test(url)){texoCloudStatus('Project URL must look like https://your-project.supabase.co');return false}
+ if(!url.startsWith('https://')||!url.endsWith('.supabase.co')||url.slice(8).includes('/')){texoCloudStatus('Project URL must look like https://your-project.supabase.co');return false}
  const isPublishable=key.startsWith('sb_publishable_');
  const isLegacyAnon=key.startsWith('eyJ')&&key.split('.').length===3;
  if(key.startsWith('sb_secret_')||key.startsWith('service_role')){texoCloudStatus('This is a secret/service-role key. Do not put it in the app. Use the publishable key or legacy anon/public key.');return false}
@@ -516,7 +516,7 @@ async function initTexoCloudUI(){
   if(texoCloudClient){const {error}=await texoCloudClient.auth.signOut();if(error){texoCloudStatus(error.message);return}}
   texoCloudStatus('Disconnected. Your local TEXO records are safe on this phone.');
  };
- const resetCloudClient=()=>{localStorage.setItem(TEXO_CLOUD_KEY,key.value.trim());localStorage.setItem(TEXO_CLOUD_URL_KEY,url.value.trim().replace(/\\/$/,''));texoCloudClient=null;texoCloudClientKey='';texoCloudStatus('Supabase settings saved. Start or join a workspace.')};
+ const resetCloudClient=()=>{localStorage.setItem(TEXO_CLOUD_KEY,key.value.trim());const raw=url.value.trim();localStorage.setItem(TEXO_CLOUD_URL_KEY,raw.endsWith('/')?raw.slice(0,-1):raw);texoCloudClient=null;texoCloudClientKey='';texoCloudStatus('Supabase settings saved. Start or join a workspace.')};
  key.addEventListener('change',resetCloudClient);url.addEventListener('change',resetCloudClient);
  if(texoCloudReady()){
   const {data,error}=await texoCloudClient.auth.getSession();
