@@ -415,7 +415,7 @@ function texoCloudReady(){
  return true;
 }
 function texoCloudSnapshot(){return {app:'TEXO',version:1,state:JSON.parse(JSON.stringify(state)),language:appLanguage}}
-function texoCloudApply(payload){
+function texoCloudApply(payload,cloudUpdatedAt=null){
  if(!payload||payload.app!=='TEXO'||!payload.state||typeof payload.state!=='object')throw new Error('The cloud backup is not a valid TEXO snapshot.');
  const s=payload.state,arrays=['customers','records','inventory','stockIns','itemSales','expenses','supplierPayments','legacyHistory','legacyImports'];
  for(const k of arrays)if(s[k]!==undefined&&!Array.isArray(s[k]))throw new Error('Cloud data check failed: '+k);
@@ -423,7 +423,7 @@ function texoCloudApply(payload){
  const valid=next.customers.every(x=>x&&typeof x.id==='string')&&next.records.every(x=>x&&typeof x.id==='string')&&next.inventory.every(x=>x&&typeof x.id==='string')&&next.stockIns.every(x=>x&&typeof x.id==='string')&&next.itemSales.every(x=>x&&typeof x.id==='string')&&next.expenses.every(x=>x&&typeof x.id==='string');
  if(!valid)throw new Error('Cloud snapshot failed record validation.');
  texoCloudApplying=true;
- try{state=next;localStorage.setItem(KEY,JSON.stringify(state));localStorage.setItem('texo_cloud_local_modified_at',new Date().toISOString());if(payload.language==='en'||payload.language==='am'){appLanguage=payload.language;localStorage.setItem('texo_language',appLanguage)}render();applyLanguage()}
+ try{state=next;localStorage.setItem(KEY,JSON.stringify(state));if(cloudUpdatedAt)localStorage.setItem('texo_cloud_local_modified_at',cloudUpdatedAt);if(payload.language==='en'||payload.language==='am'){appLanguage=payload.language;localStorage.setItem('texo_language',appLanguage)}render();applyLanguage()}
  finally{texoCloudApplying=false}
 }
 async function texoCloudEnsureUser(){
@@ -459,7 +459,7 @@ async function texoCloudPull(){
   if(!data){texoCloudStatus('Workspace is ready; waiting for its first backup.');return}
   const remoteTime=new Date(data.updated_at).getTime(),localTime=new Date(localStorage.getItem('texo_cloud_local_modified_at')||0).getTime();
   if(texoCloudDirty||localTime>remoteTime){texoCloudBusy=false;await texoCloudPush();return}
-  if(!texoCloudUpdatedAt||remoteTime>new Date(texoCloudUpdatedAt).getTime()){texoCloudApply(data.payload);texoCloudUpdatedAt=data.updated_at}
+  if(!texoCloudUpdatedAt||remoteTime>new Date(texoCloudUpdatedAt).getTime()){texoCloudApply(data.payload,data.updated_at);texoCloudUpdatedAt=data.updated_at}
   texoCloudStatus('Connected · Last synced '+new Date(data.updated_at).toLocaleTimeString());
  }catch(e){texoCloudStatus('Cloud sync error: '+(e.message||'Please try again.'))}
  finally{texoCloudBusy=false}
@@ -502,7 +502,7 @@ async function texoCloudJoin(){
   if(!confirm(msg)){texoCloudStatus('Pairing cancelled. Your local records were not changed.');return}
   localStorage.setItem('texo_cloud_prejoin_backup_'+Date.now(),JSON.stringify(state));
   texoCloudWorkspace=workspace;localStorage.setItem(TEXO_CLOUD_WORKSPACE,workspace);
-  texoCloudApply(record.payload);texoCloudUpdatedAt=record.updated_at;texoCloudDirty=false;
+  texoCloudApply(record.payload,record.updated_at);texoCloudUpdatedAt=record.updated_at;texoCloudDirty=false;
   texoCloudStatus('This phone is paired and synced.');texoCloudPolling();
  }catch(e){texoCloudStatus(e.message||'Could not join workspace.')}
 }
