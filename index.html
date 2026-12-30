@@ -70,6 +70,44 @@ body{background:radial-gradient(ellipse at 12% 0%,#e3f3fb 0,transparent 34%),var
 @media(hover:hover){.stat,.card{transition:transform .2s,box-shadow .2s}.stat:hover,.card:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(22,43,73,.08)}}
 @media(prefers-reduced-motion:reduce){.stat,.card,.logo,.trade-bar{animation:none!important}}
 
+
+/* Simple, fast daily-entry layout */
+:root{--shadow:0 2px 10px rgba(22,43,73,.045)}
+.top{padding:15px 16px 13px;box-shadow:none;border-radius:0 0 18px 18px}
+.welcome{margin:12px 0 0;font-size:13px}
+.tabs{padding:9px 14px 3px;gap:6px}
+.tabs button{padding:8px 12px;font-size:13px}
+.main{padding:14px}
+.section-head{margin:2px 0 10px;align-items:center}
+.section-head h2{font-size:17px}
+.card{margin-top:10px;padding:13px;border-radius:14px;box-shadow:none}
+.stat{padding:11px;border-radius:12px;box-shadow:none}
+.stat strong{margin-top:5px;font-size:clamp(16px,2.2vw,21px)}
+.actions{gap:7px}
+.actions .btn{flex:1 1 145px;min-height:44px}
+.btn{min-height:44px;padding:11px 13px;border-radius:10px;box-shadow:none}
+.btn.small{min-height:36px;padding:7px 10px}
+.field{gap:5px}
+.field label{font-size:13px;color:var(--ink)}
+.field input,.field select,.field textarea{min-height:48px;padding:12px;border-radius:10px;font-size:16px}
+.field textarea{min-height:76px}
+.sheet{padding:16px;border-radius:18px 18px 12px 12px}
+.sheethead{position:sticky;top:-16px;background:var(--bg);padding:4px 0 10px;z-index:1}
+.bottomnav .inner{max-width:620px}
+.navbtn{min-height:48px;font-size:12px}
+.navbtn span{font-size:18px}
+.stat,.card,.logo{animation:none!important}
+@media(max-width:650px){
+ .main{padding:12px}
+ .grid{gap:8px}
+ .stat .label{font-size:11px}
+ .stat .sub{font-size:10px}
+ .card{padding:12px}
+ .actions .btn{flex:1 1 calc(50% - 7px)}
+ .section-head{gap:8px}
+ .section-head>.btn{white-space:nowrap}
+}
+
 </style>
 
 <link rel="manifest" href="./manifest.webmanifest">
@@ -155,12 +193,13 @@ function render(){const v=$('#view');if(page==='dashboard')v.innerHTML=dashboard
 function monthlyTrade(){const now=new Date(),months=[];for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1),key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');months.push({key,label:d.toLocaleDateString('en-US',{month:'short'}),sales:0,profit:0})}state.itemSales.forEach(s=>{const key=String(s.date||'').slice(0,7),m=months.find(x=>x.key===key);if(m){m.sales+=Number(s.total||0);m.profit+=Number(s.total||0)-Number(s.costTotal||0)}});return months}
 function tradeChart(){const months=monthlyTrade(),max=Math.max(1,...months.map(m=>Math.max(m.sales,m.profit)));return `<div class="card trade-card"><div class="section-head"><div><h2>Trade performance</h2><p class="notice" style="margin:5px 0 0">Sales revenue vs gross profit · last 6 months</p></div><span class="trend-chip">6 MONTHS</span></div><div class="chart-legend"><span><i class="legend-dot sales-dot"></i>Sales</span><span><i class="legend-dot profit-dot"></i>Profit</span></div><div class="trade-chart" role="img" aria-label="Monthly sales and gross profit bar chart">${months.map(m=>`<div class="month-column"><div class="bar-pair"><div class="bar-track"><div class="trade-bar sales-bar" style="--bar-height:${Math.max(m.sales?4:0,m.sales/max*100)}%" title="Sales ${money(m.sales)}"></div></div><div class="bar-track"><div class="trade-bar profit-bar" style="--bar-height:${Math.max(m.profit>0?4:0,Math.max(0,m.profit)/max*100)}%" title="Profit ${money(m.profit)}"></div></div></div><span class="month-label">${m.label}</span></div>`).join('')}</div><div class="chart-foot"><span>Highest month: <b>${months.reduce((a,b)=>b.sales>a.sales?b:a,months[0]).label}</b></span><span>Total sales: <b>${money(months.reduce((a,m)=>a+m.sales,0))}</b></span></div>${months.every(m=>m.sales===0)?'<p class="notice" style="text-align:center;margin:12px 0 0">Your monthly sales and profit will appear here as you record transactions.</p>':''}</div>`}
 function dashboard(){const t=invStats(),recent=[...state.itemSales].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,5),fmt=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:1});return `<div class="section-head"><div><h2>Business overview</h2><p class="notice" style="margin:5px 0 0">Your business at a glance</p></div><button class="btn orange" data-action="new-sale">＋ Record sale</button></div>
+<div class="card"><div class="section-head"><h2>Quick actions</h2></div><div class="actions"><button class="btn" data-action="new-item">＋ Add textile</button><button class="btn secondary" data-action="new-stock">＋ Receive stock</button><button class="btn secondary" data-action="new-sale">＋ Record sale</button><button class="btn secondary" data-action="new-customer">＋ Add customer</button><button class="btn secondary" data-action="new-payment">＋ Record payment</button><button class="btn secondary" data-action="new-expense">＋ Add expense</button></div></div>
 <div class="grid"><div class="stat"><div class="label">Sales revenue</div><strong>${money(t.revenue)}</strong><div class="sub">Total textile sales</div></div><div class="stat"><div class="label">Cost of goods sold</div><strong>${money(t.cost)}</strong><div class="sub">Cost of sold stock</div></div><div class="stat"><div class="label">Gross profit</div><strong class="${t.profit>=0?'positive':'negative'}">${money(t.profit)}</strong><div class="sub">Revenue minus stock cost</div></div><div class="stat"><div class="label">Business expenses</div><strong>${money(t.expenses)}</strong><div class="sub">Recorded operating costs</div></div><div class="stat"><div class="label">Net profit</div><strong class="${t.netProfit>=0?'positive':'negative'}">${money(t.netProfit)}</strong><div class="sub">After expenses</div></div></div>
 ${tradeChart()}
 <div class="card"><div class="section-head"><h2>Customer credit</h2><button class="btn secondary small" data-go="customers">View customers</button></div><div class="grid"><div class="stat"><div class="label">Credit purchases</div><strong>${money(totals().sales)}</strong></div><div class="stat"><div class="label">Payments received</div><strong class="positive">${money(totals().payments)}</strong></div><div class="stat"><div class="label">Outstanding credit</div><strong class="negative">${money(totals().due)}</strong></div><div class="stat"><div class="label">Customers</div><strong>${state.customers.length}</strong></div></div><div class="actions"><button class="btn secondary" data-action="new-sale">＋ Credit purchase</button><button class="btn secondary" data-action="new-payment">＋ Customer payment</button><button class="btn secondary" data-go="records">View transactions</button></div></div>
 <div class="card"><div class="section-head"><h2>Stock on hand</h2><button class="btn secondary small" data-go="inventory">View inventory</button></div><div class="grid"><div class="stat"><div class="label">Textile types</div><strong>${state.inventory.length}</strong></div><div class="stat"><div class="label">Metres</div><strong>${fmt(t.stockMeters)} m</strong></div><div class="stat"><div class="label">Kilograms</div><strong>${fmt(t.stockKg)} kg</strong></div><div class="stat"><div class="label">Other quantity</div><strong>${fmt(t.stockOther)}</strong><div class="sub">Separate unit</div></div><div class="stat"><div class="label">Stock value</div><strong>${money(t.stockValue)}</strong></div></div></div>
 <div class="card"><div class="section-head"><h2>Sales summary</h2><button class="btn secondary small" data-go="sales">See sales</button></div><div class="grid"><div class="stat"><div class="label">Metres sold</div><strong>${fmt(t.soldMeters)} m</strong></div><div class="stat"><div class="label">Kilograms sold</div><strong>${fmt(t.soldKg)} kg</strong></div><div class="stat"><div class="label">Other quantity sold</div><strong>${fmt(t.soldOther)}</strong></div></div><p class="notice">Quantities are kept separate because metres, kilograms and other units cannot be added together.</p></div>
-<div class="card"><div class="section-head"><h2>Quick actions</h2></div><div class="actions"><button class="btn" data-action="new-item">＋ Add textile</button><button class="btn secondary" data-action="new-stock">＋ Receive stock</button><button class="btn secondary" data-action="new-sale">＋ Record sale</button><button class="btn secondary" data-action="new-customer">＋ Add customer</button><button class="btn secondary" data-action="new-payment">＋ Record payment</button><button class="btn secondary" data-action="new-expense">＋ Add expense</button></div></div>
+
 <div class="card"><div class="section-head"><h2>Recent sales</h2><button class="btn secondary small" data-go="sales">See all</button></div>${recent.length?`<div class="list">${recent.map(saleRow).join('')}</div>`:empty('No sales yet','Record a textile sale to see revenue and profit here.')}</div>
 <div class="card"><div class="section-head"><h2>Low stock alert</h2><button class="btn secondary small" data-go="inventory">View stock</button></div>${state.inventory.filter(i=>Number(i.qty||0)<=Number(i.lowStock||0)).length?state.inventory.filter(i=>Number(i.qty||0)<=Number(i.lowStock||0)).map(i=>{const u=i.unit||'meter',label=u==='kg'?'kg':u==='other'?'units':'m';return `<div class="rowitem"><div><h3>${esc(i.name)}</h3><p>Available quantity</p></div><b class="negative">${fmt(i.qty)} ${label}</b></div>`}).join(''):empty('Stock levels look good','Items at or below their alert level will appear here.')}</div>`}
 function empty(title,desc){return `<div class="empty"><b>${title}</b>${desc}</div>`}
