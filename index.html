@@ -288,36 +288,42 @@ function stockForm(){
  openModal('Receive stock',`<form id="stockForm"><div class="formgrid">
  <div class="field fullrow"><label>Textile *</label><select name="itemId" required><option value="">Choose textile</option>${state.inventory.map(i=>`<option value="${i.id}">${esc(i.name)} · ${i.unit||'meter'}</option>`).join('')}</select></div>
  <div class="field fullrow" id="stockRollsWrap" style="display:none"><label>Number of rolls received *</label><input name="rolls" type="number" min="1" step="1" value="1"></div>
+ <div class="field" id="stockActualLengthWrap" style="display:none"><label>Actual metres per roll *</label><select name="actualLengthPreset"><option value="22.85">22.85 m</option><option value="45.7">45.70 m</option><option value="50.27">50.27 m</option><option value="other">Other length</option></select><input name="actualLengthOther" type="number" min="0.01" step="0.01" placeholder="Enter custom metres" style="display:none;margin-top:6px"></div>
  <div class="field" id="stockChargedLengthWrap" style="display:none"><label>Supplier-charged metres per roll</label><input name="chargedLength" type="number" min="0.01" step="0.01"></div>
  <div class="field fullrow" id="stockQtyWrap"><label id="stockQtyLabel">Total metres received *</label><input name="qty" type="number" min="0.01" step="0.01" required placeholder="Enter exact total metres"></div>
  <div class="field"><label id="stockCostLabel">Purchase cost per unit (ETB) *</label><input name="cost" type="number" min="0" step="0.1" required></div>
  <div class="field"><label>Date *</label><input name="date" type="date" value="${today()}" required></div>
  <div class="field"><label>Supplier</label><input name="supplier"></div><div class="field"><label>Notes</label><input name="notes"></div>
- </div><div class="card" style="margin:12px 0;padding:12px"><b id="stockCalcTitle">Delivery calculation</b><p class="notice" id="stockUnitHint" style="margin:6px 0 0">Choose a textile and enter the exact total quantity received.</p></div>
+ </div><div class="card" style="margin:12px 0;padding:12px"><b id="stockCalcTitle">Delivery calculation</b><p class="notice" id="stockUnitHint" style="margin:6px 0 0">Choose a textile and roll length, then enter the exact total quantity received.</p></div>
  <button class="btn full" type="submit">Save received stock</button></form>`);
- const form=$('#stockForm'),qtyInput=form.elements.qty,rollsWrap=$('#stockRollsWrap'),rollsInput=form.elements.rolls,chargedWrap=$('#stockChargedLengthWrap'),chargedInput=form.elements.chargedLength;
+ const form=$('#stockForm'),qtyInput=form.elements.qty,rollsWrap=$('#stockRollsWrap'),rollsInput=form.elements.rolls,actualWrap=$('#stockActualLengthWrap'),actualPreset=form.elements.actualLengthPreset,actualOther=form.elements.actualLengthOther,chargedWrap=$('#stockChargedLengthWrap'),chargedInput=form.elements.chargedLength;
  let lastItemId='',qtyManuallyEdited=false;
+ const actualLength=()=>actualPreset.value==='other'?Number(actualOther.value||0):Number(actualPreset.value||0);
+ const setActualLength=value=>{
+  const n=Number(value||22.85),preset=['22.85','45.7','50.27'].find(x=>Math.abs(Number(x)-n)<0.001);
+  actualPreset.value=preset||'other';actualOther.value=preset?'':n.toFixed(2);actualOther.style.display=preset?'none':'';
+ };
  const update=(source='')=>{
   const it=state.inventory.find(x=>x.id===form.elements.itemId.value),u=it?.unit||'meter',isMeter=!!it&&u==='meter',isKg=!!it&&u==='kg',isRollBased=isMeter||isKg;
-  rollsWrap.style.display=isRollBased?'':'none';chargedWrap.style.display=isMeter?'':'none';
+  rollsWrap.style.display=isRollBased?'':'none';actualWrap.style.display=isMeter?'':'none';chargedWrap.style.display=isMeter?'':'none';
   qtyInput.readOnly=false;
   const rolls=Number(rollsInput.value||0);
   if(it&&it.id!==lastItemId){
    lastItemId=it.id;qtyManuallyEdited=false;
-   if(isMeter){chargedInput.value=Number(it.rollLength||48.46).toFixed(2);qtyInput.value=(rolls*Number(it.actualRollLength||it.rollLength||50.27)).toFixed(2)}
+   if(isMeter){chargedInput.value=Number(it.rollLength||48.46).toFixed(2);setActualLength(it.actualRollLength||22.85);qtyInput.value=(rolls*actualLength()).toFixed(2)}
    else if(isKg){qtyInput.value=(rolls*(Number(it.kgRollWeight)||10)).toFixed(2)}
    form.elements.cost.dataset.userEdited='';
   }
   if(source==='qty')qtyManuallyEdited=true;
-  if(source==='rolls'&&!qtyManuallyEdited){
-   if(isMeter)qtyInput.value=(rolls*Number(it?.actualRollLength||it?.rollLength||50.27)).toFixed(2);
+  if(['rolls','actualLength'].includes(source)&&!qtyManuallyEdited){
+   if(isMeter)qtyInput.value=(rolls*actualLength()).toFixed(2);
    else if(isKg)qtyInput.value=(rolls*(Number(it?.kgRollWeight)||10)).toFixed(2);
   }
   const qty=Number(qtyInput.value||0),billedPerRoll=Number(chargedInput.value||0);
   let chargedQty=qty,costLabel='Purchase cost per unit (ETB) *',qtyLabel='Quantity received *',hint='Enter quantity in '+(u==='other'?'other units':u)+'.';
   if(isMeter){
    chargedQty=rolls*billedPerRoll;qtyLabel='Total metres received *';costLabel='Purchase cost per charged metre (ETB) *';
-   hint=qty.toFixed(2)+' actual metres will be added to inventory. Supplier cost: '+chargedQty.toFixed(2)+' charged metres × '+Number(form.elements.cost.value||0).toFixed(2)+' ETB = '+(chargedQty*Number(form.elements.cost.value||0)).toFixed(2)+' ETB. The total metres field saves exactly the quantity you enter.';
+   hint=rolls+' roll(s) × '+actualLength().toFixed(2)+' actual m/roll = '+qty.toFixed(2)+' m suggested. You can edit Total metres received directly. Supplier cost is based on '+chargedQty.toFixed(2)+' charged metres.';
   }else if(isKg){chargedQty=qty;qtyLabel='Total kg received *';costLabel='Purchase cost per kg (ETB) *';hint=qty.toFixed(2)+' kg will be added to inventory.'}
   if(it&&!form.elements.cost.dataset.userEdited)form.elements.cost.value=it.purchasePrice??it.avgCost??'';
   $('#stockQtyLabel').textContent=qtyLabel;$('#stockCostLabel').textContent=costLabel;$('#stockUnitHint').textContent=hint;
@@ -325,6 +331,8 @@ function stockForm(){
  };
  form.elements.itemId.addEventListener('change',()=>{lastItemId='';qtyManuallyEdited=false;form.elements.cost.dataset.userEdited='';update()});
  rollsInput.addEventListener('input',()=>update('rolls'));
+ actualPreset.addEventListener('change',()=>{actualOther.style.display=actualPreset.value==='other'?'':'none';qtyManuallyEdited=false;update('actualLength')});
+ actualOther.addEventListener('input',()=>{qtyManuallyEdited=false;update('actualLength')});
  chargedInput.addEventListener('input',()=>update('charged'));
  qtyInput.addEventListener('input',()=>update('qty'));
  form.elements.cost.addEventListener('input',()=>{form.elements.cost.dataset.userEdited='1';update('cost')});
@@ -332,14 +340,15 @@ function stockForm(){
  form.onsubmit=e=>{
   e.preventDefault();
   const f=new FormData(form),item=state.inventory.find(x=>x.id===f.get('itemId')),unit=item?.unit||'meter';
-  const rolls=(unit==='meter'||unit==='kg')?Number(f.get('rolls')||0):0,qty=Number(f.get('qty')),chargedQty=Number(form.dataset.chargedQty),cost=Number(f.get('cost'));
+  const rolls=(unit==='meter'||unit==='kg')?Number(f.get('rolls')||0):0,qty=Number(f.get('qty')),chargedQty=Number(form.dataset.chargedQty),cost=Number(f.get('cost')),chosenActualLength=unit==='meter'?actualLength():null;
   const costBasis=unit==='meter'?chargedQty:qty,costTotal=costBasis*cost;
   if(!item||!Number.isFinite(qty)||qty<=0||!Number.isFinite(costBasis)||costBasis<=0||!Number.isFinite(cost)||cost<0||!Number.isFinite(costTotal))return alert('Enter a valid total quantity and purchase cost.');
   if((unit==='meter'||unit==='kg')&&(!Number.isInteger(rolls)||rolls<1))return alert('Enter a valid number of rolls.');
+  if(unit==='meter'&&(!Number.isFinite(chosenActualLength)||chosenActualLength<=0))return alert('Choose or enter a valid actual metres per roll.');
   const oldQty=Number(item.qty||0),newQty=oldQty+qty,oldValue=oldQty*Number(item.avgCost||0);
   item.avgCost=(oldValue+costTotal)/newQty;item.qty=newQty;item.legacyUncounted=false;
-  state.stockIns.push({id:uid(),itemId:item.id,itemName:item.name,qty,chargedQty:unit==='meter'?chargedQty:qty,rolls,rollLength:unit==='meter'?Number(f.get('chargedLength')):null,actualRollLength:unit==='meter'&&rolls>0?qty/rolls:null,kgRollWeight:unit==='kg'?(Number(item.kgRollWeight)||10):null,meters:unit==='meter'?qty:0,unit,cost,costTotal,date:f.get('date'),supplier:f.get('supplier'),notes:f.get('notes')});
-  if(unit==='meter'&&rolls>0){item.rollLength=Number(f.get('chargedLength'));item.actualRollLength=qty/rolls}
+  state.stockIns.push({id:uid(),itemId:item.id,itemName:item.name,qty,chargedQty:unit==='meter'?chargedQty:qty,rolls,rollLength:unit==='meter'?Number(f.get('chargedLength')):null,actualRollLength:chosenActualLength,kgRollWeight:unit==='kg'?(Number(item.kgRollWeight)||10):null,meters:unit==='meter'?qty:0,unit,cost,costTotal,date:f.get('date'),supplier:f.get('supplier'),notes:f.get('notes')});
+  if(unit==='meter'&&rolls>0){item.rollLength=Number(f.get('chargedLength'));item.actualRollLength=chosenActualLength}
   save();closeModal();render();
  };
 }
