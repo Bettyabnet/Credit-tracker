@@ -518,12 +518,26 @@ function texoCloudApply(payload,cloudUpdatedAt=null){
  if(!payload||payload.app!=='TEXO'||!payload.state||typeof payload.state!=='object')throw new Error('The cloud backup is not a valid TEXO snapshot.');
  const s=payload.state,arrays=['customers','records','inventory','stockIns','itemSales','expenses','supplierPayments','legacyHistory','legacyImports'];
  for(const k of arrays)if(s[k]!==undefined&&!Array.isArray(s[k]))throw new Error('Cloud data check failed: '+k);
- const next={customers:s.customers||[],records:s.records||[],inventory:s.inventory||[],stockIns:s.stockIns||[],itemSales:s.itemSales||[],expenses:s.expenses||[],supplierPayments:s.supplierPayments||[],legacyHistory:s.legacyHistory||[],legacyImports:s.legacyImports||[]};
+ const localInventory=Array.isArray(state.inventory)?state.inventory:[];
+ let preservedLocalSellingPrices=false;
+ const incomingInventory=Array.isArray(s.inventory)?s.inventory:[];
+ const nextInventory=incomingInventory.map(remoteItem=>{
+  const localItem=localInventory.find(x=>String(x.id)===String(remoteItem.id));
+  const remotePrice=Number(remoteItem.sellPrice||0),localPrice=Number(localItem?.sellPrice||0);
+  if(localItem&&remotePrice<=0&&localPrice>0){preservedLocalSellingPrices=true;return {...remoteItem,sellPrice:localPrice}}
+  return remoteItem;
+ });
+ const next={customers:s.customers||[],records:s.records||[],inventory:nextInventory,stockIns:s.stockIns||[],itemSales:s.itemSales||[],expenses:s.expenses||[],supplierPayments:s.supplierPayments||[],legacyHistory:s.legacyHistory||[],legacyImports:s.legacyImports||[]};
  const valid=next.customers.every(x=>x&&typeof x.id==='string')&&next.records.every(x=>x&&typeof x.id==='string')&&next.inventory.every(x=>x&&typeof x.id==='string')&&next.stockIns.every(x=>x&&typeof x.id==='string')&&next.itemSales.every(x=>x&&typeof x.id==='string')&&next.expenses.every(x=>x&&typeof x.id==='string');
  if(!valid)throw new Error('Cloud snapshot failed record validation.');
  texoCloudApplying=true;
  try{state=next;localStorage.setItem(KEY,JSON.stringify(state));if(cloudUpdatedAt)localStorage.setItem('texo_cloud_local_modified_at',cloudUpdatedAt);if(payload.language==='en'||payload.language==='am'){appLanguage=payload.language;localStorage.setItem('texo_language',appLanguage)}render();applyLanguage()}
  finally{texoCloudApplying=false}
+ if(preservedLocalSellingPrices){
+  texoCloudDirty=true;
+  localStorage.setItem('texo_cloud_local_modified_at',new Date().toISOString());
+  setTimeout(()=>texoCloudPush(),1200);
+ }
 }
 async function texoCloudEnsureUser(){
  if(!texoCloudReady())return false;
