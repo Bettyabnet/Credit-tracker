@@ -1,4 +1,4 @@
-const CACHE_NAME = 'texo-shell-v35';
+const CACHE_NAME = 'texo-shell-v36';
 const CORE = [
   './',
   './index.html',
